@@ -19,22 +19,38 @@ def load_doc(choice):
 
 def _generic_questions(lang: str):
     if lang == "fr":
-        return ["De quoi parle le texte ?", "Quels sont les points importants ?", "Pourquoi cela est-il important ?",
-                "Comment cela fonctionne ?", "Quel est le résultat ?"]
+        return [
+            "De quoi parle le texte ?",
+            "Quels sont les points importants ?",
+            "Pourquoi cela est-il important ?",
+            "Comment cela fonctionne ?",
+            "Quel est le résultat ou la conclusion ?"
+        ]
     if lang == "ar":
-        return ["ما موضوع النص؟", "ما أهم النقاط؟", "لماذا هذا مهم؟", "كيف يحدث ذلك؟", "ما النتيجة؟"]
-    return ["What is the text about?", "What are the key points?", "Why is it important?",
-            "How does it work?", "What is the outcome?"]
+        return [
+            "ما موضوع النص؟",
+            "ما أهم النقاط؟",
+            "لماذا هذا مهم؟",
+            "كيف يحدث ذلك؟",
+            "ما النتيجة أو الخلاصة؟"
+        ]
+    return [
+        "What is the text about?",
+        "What are the key points?",
+        "Why is it important?",
+        "How does it work?",
+        "What is the outcome or conclusion?"
+    ]
 
 def revision_mode(text, lang):
     text = (text or "").strip()
-    if len(text) < 120:
-        msg = "Texte trop court." if lang == "fr" else ("النص قصير جدًا." if lang == "ar" else "Text too short.")
+    if len(text) < 200:
+        msg = "Texte trop court. Ajoutez plus de texte." if lang == "fr" else ("النص قصير جدًا، أضف نصًا أطول." if lang == "ar" else "Text too short. Please add more text.")
         return msg, msg, None, None
 
     summary = summarize_text(text, lang=lang)
 
-    # candidate questions
+    # 1) generate many questions
     candidates = generate_questions(text, lang=lang, n_questions=90)
 
     scored = []
@@ -44,7 +60,7 @@ def revision_mode(text, lang):
         if score >= 0.10 and len(ans) >= 2:
             scored.append((score, q, ans))
 
-    # second try from summary
+    # 2) retry from summary
     if len(scored) < MIN_Q:
         candidates2 = generate_questions(summary, lang=lang, n_questions=90)
         for q in candidates2:
@@ -56,7 +72,7 @@ def revision_mode(text, lang):
     scored.sort(key=lambda x: x[0], reverse=True)
     top = scored[:MIN_Q]
 
-    # final fill with general questions
+    # 3) final fill with general questions (lower threshold to force 3 answers)
     if len(top) < MIN_Q:
         for q in _generic_questions(lang):
             res = answer_question_with_score(text, q)
@@ -73,44 +89,95 @@ def revision_mode(text, lang):
     if not qa_text.strip():
         qa_text = "Could not extract strong answers. Try a longer / clearer text."
 
-    # Build downloadable notes
+    # export
     notes_txt = make_txt(summary, qa_text, lang)
-
     txt_path = save_txt(notes_txt, "revision_notes.txt")
     pdf_path = save_pdf(notes_txt, "revision_notes.pdf")
-
-    # If pdf not available, return None
     pdf_out = pdf_path if pdf_path else None
 
     return summary, qa_text, txt_path, pdf_out
 
 
-SOFT_DARK_CSS = """
-body, .gradio-container {background: #0f172a !important;}
-.gradio-container {color: #e5e7eb !important;}
-textarea, input, select {background:#111827 !important; color:#e5e7eb !important;}
-label, span, p, h1, h2, h3 {color:#e5e7eb !important;}
-.gr-button {border-radius: 12px !important;}
-.gr-box {border-radius: 16px !important; border: 1px solid #24314a !important;}
+# ✅ BEAUTIFUL CSS (soft night, not pure black)
+CSS = """
+body, .gradio-container {
+  background: linear-gradient(120deg, #0b1220 0%, #101a2e 60%, #0b1220 100%) !important;
+  color: #eaf0ff !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto !important;
+}
+
+h1, h2, h3, p, label, span { color: #eaf0ff !important; }
+
+.gr-box, .gr-panel {
+  border-radius: 18px !important;
+  border: 1px solid rgba(148,163,184,.25) !important;
+  background: rgba(17,24,39,.65) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+textarea, input, select {
+  background: rgba(15,23,42,.9) !important;
+  color: #eaf0ff !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(148,163,184,.25) !important;
+}
+
+.gr-button {
+  border-radius: 14px !important;
+  font-weight: 700 !important;
+}
+
+#title {
+  font-size: 34px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.5px !important;
+}
+
+.small {
+  opacity: .9;
+}
+
+.card-title {
+  font-weight: 800;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+hr { border-color: rgba(148,163,184,.25) !important; }
 """
 
-with gr.Blocks(theme=gr.themes.Soft(primary_hue="indigo"), css=SOFT_DARK_CSS) as demo:
-    gr.Markdown("# 🧠 AI Summarizer + Auto Q&A (EN/FR/AR)")
-    gr.Markdown("Paste text or load from dataset → get a short summary + revision Q&A. Then export notes.")
+with gr.Blocks(theme=gr.themes.Soft(primary_hue="indigo"), css=CSS) as demo:
+    gr.HTML("""
+    <div style="max-width:1200px;margin:0 auto;">
+      <div id="title">🧠 AI Summarizer + Auto Q&A (EN/FR/AR)</div>
+      <div class="small" style="margin-top:8px;">
+        Paste text or load a document → generate a short summary + revision questions & answers → export notes.
+      </div>
+    </div>
+    """)
 
-    with gr.Row():
-        lang = gr.Radio(["en", "fr", "ar"], value="en", label="Language / Langue / اللغة")
-        choice = gr.Dropdown(doc_choices, label="📚 Dataset Document")
-        load_btn = gr.Button("Load Doc")
+    with gr.Row(equal_height=True):
+        with gr.Column(scale=1):
+            lang = gr.Radio(["en", "fr", "ar"], value="en", label="🌍 Language / Langue / اللغة")
+        with gr.Column(scale=2):
+            choice = gr.Dropdown(doc_choices, label="📚 Dataset Document")
+        with gr.Column(scale=1):
+            load_btn = gr.Button("⬇️ Load Doc", variant="primary")
 
-    text = gr.Textbox(label="📝 Text Input", lines=12, placeholder="Paste your text here...")
+    text = gr.Textbox(label="📝 Text Input", lines=10, placeholder="Paste your text here (English / Français / العربية)...")
     load_btn.click(load_doc, inputs=choice, outputs=text)
 
-    run_btn = gr.Button("🚀 Generate (Summary + Auto Q&A + Export)")
+    run_btn = gr.Button("🚀 Generate Revision Notes", variant="primary")
 
     with gr.Row():
-        summary_out = gr.Textbox(label="✅ Summary / Résumé / الملخص", lines=5)
-        qa_out = gr.Textbox(label="✅ Q&A / Questions-Réponses / أسئلة وأجوبة", lines=12)
+        with gr.Column():
+            gr.HTML('<div class="card-title">✅ Summary / Résumé / الملخص</div>')
+            summary_out = gr.Textbox(lines=5, show_label=False)
+        with gr.Column():
+            gr.HTML('<div class="card-title">✅ Questions & Answers</div>')
+            qa_out = gr.Textbox(lines=12, show_label=False)
+
+    gr.HTML("<hr/>")
 
     with gr.Row():
         txt_file = gr.File(label="⬇️ Download TXT")
