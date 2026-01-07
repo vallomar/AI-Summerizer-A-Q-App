@@ -101,25 +101,25 @@ def revision_mode(text, lang):
 # ✅ BEAUTIFUL CSS (soft night, not pure black)
 CSS = """
 body, .gradio-container {
-  background: linear-gradient(120deg, #0b1220 0%, #101a2e 60%, #0b1220 100%) !important;
-  color: #eaf0ff !important;
+  background: #f6f7fb !important;
+  color: #0f172a !important;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto !important;
 }
 
-h1, h2, h3, p, label, span { color: #eaf0ff !important; }
+h1, h2, h3, p, label, span { color: #0f172a !important; }
 
 .gr-box, .gr-panel {
-  border-radius: 18px !important;
-  border: 1px solid rgba(148,163,184,.25) !important;
-  background: rgba(17,24,39,.65) !important;
-  backdrop-filter: blur(10px) !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(15,23,42,.10) !important;
+  background: #ffffff !important;
+  box-shadow: 0 8px 25px rgba(15,23,42,.06) !important;
 }
 
 textarea, input, select {
-  background: rgba(15,23,42,.9) !important;
-  color: #eaf0ff !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
   border-radius: 14px !important;
-  border: 1px solid rgba(148,163,184,.25) !important;
+  border: 1px solid rgba(15,23,42,.12) !important;
 }
 
 .gr-button {
@@ -133,20 +133,13 @@ textarea, input, select {
   letter-spacing: -0.5px !important;
 }
 
-.small {
-  opacity: .9;
-}
-
-.card-title {
-  font-weight: 800;
-  font-size: 18px;
-  margin-bottom: 8px;
-}
-
-hr { border-color: rgba(148,163,184,.25) !important; }
+.small { opacity: .8; }
+hr { border-color: rgba(15,23,42,.12) !important; }
 """
 
+
 with gr.Blocks(theme=gr.themes.Soft(primary_hue="indigo"), css=CSS) as demo:
+
     gr.HTML("""
     <div style="max-width:1200px;margin:0 auto;">
       <div id="title">🧠 AI Summarizer + Auto Q&A (EN/FR/AR)</div>
