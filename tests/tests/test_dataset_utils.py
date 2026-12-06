@@ -1,0 +1,32 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from core.dataset import load_jsonl_dataset
+from core.utils import clean_text, detect_lang
+
+
+class DatasetTests(unittest.TestCase):
+    def test_load_jsonl_skips_blank_lines_and_reads_utf8(self):
+        rows = [{"id": 1, "text": "bonjour"}, {"id": 2, "text": "مرحبا"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "corpus.jsonl"
+            body = "\n\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
+            path.write_text(body + "\n\n", encoding="utf-8")
+            self.assertEqual(load_jsonl_dataset(str(path)), rows)
+
+
+class UtilsTests(unittest.TestCase):
+    def test_clean_text_strips_and_handles_none(self):
+        self.assertEqual(clean_text("  hello \n"), "hello")
+        self.assertEqual(clean_text(None), "")
+
+    def test_detect_lang_defaults_to_english_on_empty_input(self):
+        self.assertEqual(detect_lang(""), "en")
+        self.assertEqual(detect_lang("   "), "en")
+        self.assertEqual(detect_lang(None), "en")
+
+
+if __name__ == "__main__":
+    unittest.main()
