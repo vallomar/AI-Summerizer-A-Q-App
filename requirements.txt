@@ -1,0 +1,9 @@
+streamlit
+gradio
+transformers<5
+torch
+sentencepiece
+accelerate
+pyngrok
+reportlab
+langdetect
