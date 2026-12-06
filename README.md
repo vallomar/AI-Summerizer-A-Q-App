@@ -11,7 +11,7 @@ The app is deployable via Streamlit or Gradio, and can later be extended with AP
 
 ## Run it locally
 
-Requires Python 3 and enough disk space for the HuggingFace models (downloaded on first run).
+Requires Python 3 and enough disk space and RAM for the HuggingFace models (several GB, downloaded on first run).
 
 ```bash
 pip install -r requirements.txt
@@ -23,9 +23,20 @@ streamlit run app_streamlit.py
 python app_gradio.py
 ```
 
+## Example
+
+1. Pick a language (EN, FR or AR) and paste a paragraph into the text box, or load a document from the dataset.
+2. Click "Generate (Summary + Auto Q&A)".
+3. The app returns a short summary of the paragraph.
+4. It also generates revision questions from the text and answers each one with the span of the text that best matches, shown with a confidence score. The three most confident question and answer pairs are kept.
+
 ## Project layout
 
 - `app_streamlit.py`, `app_gradio.py`: the two web interfaces
 - `core/`: summarization, question generation, question answering, dataset loading and export (TXT/PDF)
 - `datasets/`: the custom JSONL corpus
 - `requirements.txt`: Python dependencies
+
+## License
+
+MIT, see [LICENSE](LICENSE).
