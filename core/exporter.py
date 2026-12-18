@@ -1,7 +1,24 @@
 from __future__ import annotations
 
+import textwrap
 from datetime import datetime
 from pathlib import Path
+
+# Helvetica 11pt fits about this many characters between 2 cm margins on A4.
+PDF_LINE_WIDTH = 95
+
+
+def wrap_lines(text: str, width: int = PDF_LINE_WIDTH) -> list[str]:
+    """Split text into lines no longer than width, keeping blank lines."""
+    out: list[str] = []
+    for line in text.splitlines():
+        if not line.strip():
+            out.append("")
+            continue
+        out.extend(
+            textwrap.wrap(line, width=width, break_long_words=True, break_on_hyphens=False)
+        )
+    return out
 
 
 def make_txt(summary: str, qa_text: str, lang: str) -> str:
@@ -52,16 +69,14 @@ def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
     # Use a font that exists by default
     c.setFont("Helvetica", 11)
 
-    # Draw text line by line (simple and stable)
-    for line in text.splitlines():
+    # Wrap long lines instead of cutting them, so no text is lost.
+    for line in wrap_lines(text):
         if y < 2 * cm:
             c.showPage()
             c.setFont("Helvetica", 11)
             y = height - 2 * cm
 
-        # Prevent overflow
-        safe_line = line[:120]
-        c.drawString(x, y, safe_line)
+        c.drawString(x, y, line)
         y -= line_height
 
     c.save()

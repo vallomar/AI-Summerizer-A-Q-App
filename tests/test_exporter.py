@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.exporter import make_txt, save_txt
+from core.exporter import make_txt, save_pdf, save_txt, wrap_lines
 
 
 class ExporterTests(unittest.TestCase):
@@ -25,6 +25,24 @@ class ExporterTests(unittest.TestCase):
             target = Path(tmp) / "notes.txt"
             saved = save_txt("ملاحظات", str(target))
             self.assertEqual(Path(saved).read_text(encoding="utf-8"), "ملاحظات")
+
+    def test_wrap_lines_keeps_every_word_of_long_lines(self):
+        long_line = " ".join(f"word{i}" for i in range(60))
+        lines = wrap_lines(long_line, width=40)
+        self.assertGreater(len(lines), 1)
+        self.assertTrue(all(len(l) <= 40 for l in lines))
+        self.assertEqual(" ".join(lines), long_line)
+
+    def test_wrap_lines_keeps_blank_lines(self):
+        self.assertEqual(wrap_lines("a\n\nb"), ["a", "", "b"])
+
+    def test_save_pdf_writes_a_pdf_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "notes.pdf"
+            saved = save_pdf("x " * 400, str(target))
+            if not saved:
+                self.skipTest("reportlab not installed")
+            self.assertTrue(Path(saved).read_bytes().startswith(b"%PDF"))
 
 
 if __name__ == "__main__":
