@@ -30,11 +30,23 @@ python app_gradio.py
 3. The app returns a short summary of the paragraph.
 4. It also generates revision questions from the text and answers each one with the span of the text that best matches, shown with a confidence score. The three most confident question and answer pairs are kept.
 
+## Tests
+
+The unit tests cover the light helpers (dataset loading, language detection, export) and do not download any model:
+
+```bash
+pip install langdetect reportlab
+python -m unittest discover -s tests -v
+```
+
+They also run on every push through GitHub Actions.
+
 ## Project layout
 
 - `app_streamlit.py`, `app_gradio.py`: the two web interfaces
 - `core/`: summarization, question generation, question answering, dataset loading and export (TXT/PDF)
 - `datasets/`: the custom JSONL corpus
+- `tests/`: unit tests
 - `requirements.txt`: Python dependencies
 
 ## License
