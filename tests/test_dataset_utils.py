@@ -27,6 +27,25 @@ class UtilsTests(unittest.TestCase):
         self.assertEqual(detect_lang("   "), "en")
         self.assertEqual(detect_lang(None), "en")
 
+    def test_detect_lang_recognises_supported_languages(self):
+        self.assertEqual(
+            detect_lang("L'apprentissage automatique permet aux machines d'apprendre."),
+            "fr",
+        )
+        self.assertEqual(detect_lang("التعلم الآلي فرع من فروع الذكاء الاصطناعي."), "ar")
+        self.assertEqual(
+            detect_lang("Machine learning lets computers learn from data."), "en"
+        )
+
+    def test_detect_lang_is_stable_across_calls(self):
+        text = "Bonjour tout le monde"
+        first = detect_lang(text)
+        for _ in range(20):
+            self.assertEqual(detect_lang(text), first)
+
+    def test_detect_lang_falls_back_to_english_without_letters(self):
+        self.assertEqual(detect_lang("12345 !!!"), "en")
+
 
 if __name__ == "__main__":
     unittest.main()
