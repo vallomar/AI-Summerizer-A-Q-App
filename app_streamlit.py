@@ -3,6 +3,7 @@ from core.dataset import load_jsonl_dataset
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
+from core.revision import generic_questions, select_qa
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -37,15 +38,6 @@ except:
 doc_map = {f"{d['id']} - {d['title']}": d["text"] for d in docs}
 doc_choices = ["-- none --"] + list(doc_map.keys())
 
-def generic_questions(lang: str):
-    if lang == "fr":
-        return ["De quoi parle le texte ?", "Quels sont les points importants ?", "Pourquoi cela est-il important ?",
-                "Comment cela fonctionne ?", "Quel est le résultat ?"]
-    if lang == "ar":
-        return ["ما موضوع النص؟", "ما أهم النقاط؟", "لماذا هذا مهم؟", "كيف يحدث ذلك؟", "ما النتيجة؟"]
-    return ["What is the text about?", "What are the key points?", "Why is it important?",
-            "How does it work?", "What is the outcome?"]
-
 def run_revision(text: str, lang: str):
     text = (text or "").strip()
     if len(text) < 80:
@@ -54,34 +46,16 @@ def run_revision(text: str, lang: str):
 
     summary = summarize_text(text, lang=lang)
 
-    candidates = generate_questions(text, lang=lang, n_questions=80)
-    scored = []
-    for q in candidates:
-        res = answer_question_with_score(text, q)
-        ans, score = res["answer"], res["score"]
-        if score >= 0.10 and len(ans) >= 2:
-            scored.append((score, q, ans))
-
-    if len(scored) < MIN_Q:
-        candidates2 = generate_questions(summary, lang=lang, n_questions=80)
-        for q in candidates2:
-            res = answer_question_with_score(text, q)
-            ans, score = res["answer"], res["score"]
-            if score >= 0.08 and len(ans) >= 2:
-                scored.append((score, q, ans))
-
-    scored.sort(key=lambda x: x[0], reverse=True)
-    top = scored[:MIN_Q]
-
-    if len(top) < MIN_Q:
-        for q in generic_questions(lang):
-            res = answer_question_with_score(text, q)
-            ans, score = res["answer"], res["score"]
-            if score >= 0.03 and len(ans) >= 2:
-                top.append((score, q, ans))
-            if len(top) >= MIN_Q:
-                break
-
+    # The summary round is a function, so it only runs if the first falls short.
+    top = select_qa(
+        [
+            (generate_questions(text, lang=lang, n_questions=80), 0.10),
+            (lambda: generate_questions(summary, lang=lang, n_questions=80), 0.08),
+            (generic_questions(lang), 0.03),
+        ],
+        answer=lambda q: answer_question_with_score(text, q),
+        k=MIN_Q,
+    )
     return summary, top
 
 # ---------- UI ----------

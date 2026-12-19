@@ -1,0 +1,86 @@
+import unittest
+
+from core.revision import format_qa, generic_questions, question_key, select_qa
+
+
+def fake(answers):
+    """answer() stub: answers[q] = (answer, score); records what was asked."""
+    asked = []
+
+    def answer(q):
+        asked.append(q)
+        a, s = answers.get(q, ("", 0.0))
+        return {"answer": a, "score": s}
+
+    return answer, asked
+
+
+class SelectQaTests(unittest.TestCase):
+    def test_keeps_the_best_k_above_the_threshold(self):
+        answer, _ = fake({"a?": ("one", 0.5), "b?": ("two", 0.9), "c?": ("three", 0.05), "d?": ("four", 0.3)})
+        top = select_qa([(["a?", "b?", "c?", "d?"], 0.10)], answer, k=2)
+        self.assertEqual(top, [(0.9, "b?", "two"), (0.5, "a?", "one")])
+
+    def test_same_question_is_asked_once(self):
+        answer, asked = fake({"What is ML?": ("a field of AI", 0.8)})
+        top = select_qa([(["What is ML?", "what is  ML", "WHAT IS ML?"], 0.1)], answer, k=3)
+        self.assertEqual(len(top), 1)
+        self.assertEqual(asked, ["What is ML?"])
+
+    def test_later_round_not_asked_when_enough_found(self):
+        answer, asked = fake({"a?": ("xx", 0.9), "b?": ("yy", 0.9), "c?": ("zz", 0.9)})
+        select_qa([(["a?", "b?", "c?"], 0.1), (["late?"], 0.0)], answer, k=3)
+        self.assertNotIn("late?", asked)
+
+    def test_a_round_given_as_a_function_is_only_built_when_needed(self):
+        built = []
+
+        def later():
+            built.append(1)
+            return ["late?"]
+
+        answer, _ = fake({"a?": ("xx", 0.9), "b?": ("yy", 0.9), "c?": ("zz", 0.9)})
+        select_qa([(["a?", "b?", "c?"], 0.1), (later, 0.0)], answer, k=3)
+        self.assertEqual(built, [])
+        answer, _ = fake({"late?": ("ok", 0.5)})
+        top = select_qa([([], 0.1), (later, 0.0)], answer, k=3)
+        self.assertEqual(built, [1])
+        self.assertEqual(top, [(0.5, "late?", "ok")])
+
+    def test_later_round_fills_up_with_its_own_threshold(self):
+        answer, _ = fake({"a?": ("xx", 0.9), "g?": ("yy", 0.03)})
+        top = select_qa([(["a?"], 0.10), (["g?"], 0.02)], answer, k=3)
+        self.assertEqual([q for _, q, _ in top], ["a?", "g?"])
+
+    def test_a_question_repeated_across_rounds_is_not_asked_again(self):
+        answer, asked = fake({"a?": ("x", 0.05)})
+        select_qa([(["a?"], 0.10), (["a?"], 0.02)], answer, k=3)
+        self.assertEqual(asked, ["a?"])
+
+    def test_two_questions_with_the_same_answer_count_once(self):
+        answer, _ = fake({"a?": ("Paris", 0.9), "b?": ("paris", 0.8), "c?": ("Lyon", 0.4)})
+        top = select_qa([(["a?", "b?", "c?"], 0.1)], answer, k=3)
+        self.assertEqual([a for _, _, a in top], ["Paris", "Lyon"])
+
+    def test_too_short_answers_are_dropped(self):
+        answer, _ = fake({"a?": ("x", 0.9)})
+        self.assertEqual(select_qa([(["a?"], 0.1)], answer), [])
+
+
+class HelperTests(unittest.TestCase):
+    def test_question_key_ignores_case_spaces_and_question_mark(self):
+        self.assertEqual(question_key("  What  is it ? "), question_key("what is it"))
+        self.assertEqual(question_key("ما موضوع النص؟"), question_key("ما موضوع النص"))
+
+    def test_generic_questions_per_language_with_english_fallback(self):
+        self.assertTrue(generic_questions("ar")[0].endswith("؟"))
+        self.assertEqual(generic_questions("de"), generic_questions("en"))
+        self.assertEqual(len(generic_questions("fr")), 5)
+
+    def test_format_qa(self):
+        self.assertEqual(format_qa([(0.5, "Why?", "Because")]), "Q1: Why?\nA1: Because\n(Confidence: 0.50)\n\n")
+        self.assertEqual(format_qa([]), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

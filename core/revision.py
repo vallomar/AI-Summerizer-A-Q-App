@@ -1,0 +1,94 @@
+"""Pick the best revision questions and answers, shared by both apps.
+
+Nothing here loads a model: the caller passes `answer`, a function
+(question) -> {"answer": str, "score": float}, so this logic can be tested
+without the multi-GB transformers stack.
+"""
+from __future__ import annotations
+
+import re
+from typing import Callable, Iterable
+
+Answer = Callable[[str], dict]
+
+GENERIC_QUESTIONS = {
+    "en": [
+        "What is the text about?",
+        "What are the key points?",
+        "Why is it important?",
+        "How does it work?",
+        "What is the outcome or conclusion?",
+    ],
+    "fr": [
+        "De quoi parle le texte ?",
+        "Quels sont les points importants ?",
+        "Pourquoi cela est-il important ?",
+        "Comment cela fonctionne ?",
+        "Quel est le résultat ou la conclusion ?",
+    ],
+    "ar": [
+        "ما موضوع النص؟",
+        "ما أهم النقاط؟",
+        "لماذا هذا مهم؟",
+        "كيف يحدث ذلك؟",
+        "ما النتيجة أو الخلاصة؟",
+    ],
+}
+
+
+def generic_questions(lang: str) -> list[str]:
+    return list(GENERIC_QUESTIONS.get(lang, GENERIC_QUESTIONS["en"]))
+
+
+def question_key(question: str) -> str:
+    """Case, spacing and the final ? / ؟ do not make a question different."""
+    q = re.sub(r"\s+", " ", question).strip().casefold()
+    return q.rstrip(" ?؟")
+
+
+def select_qa(
+    rounds: Iterable[tuple[Iterable[str] | Callable[[], Iterable[str]], float]],
+    answer: Answer,
+    k: int = 3,
+    min_answer_len: int = 2,
+) -> list[tuple[float, str, str]]:
+    """Return up to k (score, question, answer) tuples, best first.
+
+    `rounds` is tried in order, each as (questions, minimum score); a later
+    round is only asked while fewer than k answers are found. `questions`
+    may be a function returning the list, so costly generation for a later
+    round only happens when that round is needed. A question
+    asked once is never asked again (the generator often repeats itself), and
+    two questions with the same answer only count once.
+    """
+    asked: set[str] = set()
+    seen_answers: set[str] = set()
+    found: list[tuple[float, str, str]] = []
+    for questions, min_score in rounds:
+        if len(found) >= k:
+            break
+        if callable(questions):
+            questions = questions()
+        for q in questions:
+            key = question_key(q)
+            if not key or key in asked:
+                continue
+            asked.add(key)
+            res = answer(q)
+            ans = (res.get("answer") or "").strip()
+            score = float(res.get("score", 0.0))
+            if score < min_score or len(ans) < min_answer_len:
+                continue
+            if ans.casefold() in seen_answers:
+                continue
+            seen_answers.add(ans.casefold())
+            found.append((score, q, ans))
+    found.sort(key=lambda x: x[0], reverse=True)
+    return found[:k]
+
+
+def format_qa(pairs: list[tuple[float, str, str]]) -> str:
+    return "".join(
+        f"Q{i}: {q}\nA{i}: {ans}\n(Confidence: {score:.2f})\n\n"
+        for i, (score, q, ans) in enumerate(pairs, start=1)
+    )

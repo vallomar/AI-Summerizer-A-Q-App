@@ -4,6 +4,7 @@ from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
 from core.exporter import make_txt, save_txt, save_pdf
+from core.revision import format_qa, generic_questions, select_qa
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -17,31 +18,6 @@ def load_doc(choice):
         return ""
     return doc_map.get(choice, "")
 
-def _generic_questions(lang: str):
-    if lang == "fr":
-        return [
-            "De quoi parle le texte ?",
-            "Quels sont les points importants ?",
-            "Pourquoi cela est-il important ?",
-            "Comment cela fonctionne ?",
-            "Quel est le résultat ou la conclusion ?"
-        ]
-    if lang == "ar":
-        return [
-            "ما موضوع النص؟",
-            "ما أهم النقاط؟",
-            "لماذا هذا مهم؟",
-            "كيف يحدث ذلك؟",
-            "ما النتيجة أو الخلاصة؟"
-        ]
-    return [
-        "What is the text about?",
-        "What are the key points?",
-        "Why is it important?",
-        "How does it work?",
-        "What is the outcome or conclusion?"
-    ]
-
 def revision_mode(text, lang):
     text = (text or "").strip()
     if len(text) < 200:
@@ -50,41 +26,19 @@ def revision_mode(text, lang):
 
     summary = summarize_text(text, lang=lang)
 
-    # 1) generate many questions
-    candidates = generate_questions(text, lang=lang, n_questions=90)
-
-    scored = []
-    for q in candidates:
-        res = answer_question_with_score(text, q)
-        ans, score = res["answer"], res["score"]
-        if score >= 0.10 and len(ans) >= 2:
-            scored.append((score, q, ans))
-
-    # 2) retry from summary
-    if len(scored) < MIN_Q:
-        candidates2 = generate_questions(summary, lang=lang, n_questions=90)
-        for q in candidates2:
-            res = answer_question_with_score(text, q)
-            ans, score = res["answer"], res["score"]
-            if score >= 0.08 and len(ans) >= 2:
-                scored.append((score, q, ans))
-
-    scored.sort(key=lambda x: x[0], reverse=True)
-    top = scored[:MIN_Q]
-
-    # 3) final fill with general questions (lower threshold to force 3 answers)
-    if len(top) < MIN_Q:
-        for q in _generic_questions(lang):
-            res = answer_question_with_score(text, q)
-            ans, score = res["answer"], res["score"]
-            if score >= 0.02 and len(ans) >= 2:
-                top.append((score, q, ans))
-            if len(top) >= MIN_Q:
-                break
-
-    qa_text = ""
-    for i, (score, q, ans) in enumerate(top[:MIN_Q], start=1):
-        qa_text += f"Q{i}: {q}\nA{i}: {ans}\n(Confidence: {score:.2f})\n\n"
+    # Questions from the text, then from the summary, then generic ones with
+    # a low bar so there is always something to revise. A later round only
+    # runs while fewer than MIN_Q answers are found.
+    top = select_qa(
+        [
+            (generate_questions(text, lang=lang, n_questions=90), 0.10),
+            (lambda: generate_questions(summary, lang=lang, n_questions=90), 0.08),
+            (generic_questions(lang), 0.02),
+        ],
+        answer=lambda q: answer_question_with_score(text, q),
+        k=MIN_Q,
+    )
+    qa_text = format_qa(top)
 
     if not qa_text.strip():
         qa_text = "Could not extract strong answers. Try a longer / clearer text."
