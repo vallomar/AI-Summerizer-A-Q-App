@@ -1,0 +1,52 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from core.dataset import DatasetError, document_choices, load_choices, load_jsonl_dataset
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def write(tmp, body):
+    path = Path(tmp) / "corpus.jsonl"
+    path.write_text(body, encoding="utf-8")
+    return str(path)
+
+
+class LoadingTests(unittest.TestCase):
+    def test_bad_line_names_file_and_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '{"id": 1, "text": "ok"}\n\n{"id": 2, "text": oops}\n')
+            with self.assertRaises(DatasetError) as ctx:
+                load_jsonl_dataset(path)
+            self.assertIn("line 3", str(ctx.exception))
+
+    def test_load_choices_reports_problems_instead_of_crashing(self):
+        choices, warning = load_choices("does/not/exist.jsonl")
+        self.assertEqual(choices, {})
+        self.assertIn("not found", warning)
+        with tempfile.TemporaryDirectory() as tmp:
+            choices, warning = load_choices(write(tmp, "{broken\n"))
+            self.assertEqual(choices, {})
+            self.assertIn("line 1", warning)
+
+    def test_shipped_dataset_loads(self):
+        choices, warning = load_choices(str(ROOT / "datasets" / "my_dataset.jsonl"))
+        self.assertIsNone(warning)
+        self.assertTrue(choices)
+        for label, text in choices.items():
+            self.assertNotIn("Untitled", label)
+            self.assertGreaterEqual(len(text.strip()), 80, label)
+
+
+class ChoicesTests(unittest.TestCase):
+    def test_records_without_text_are_skipped(self):
+        docs = [{"id": "a", "title": "A", "text": "hello"}, {"id": "b", "title": "B"}, {"id": "c", "text": "  "}, "junk"]
+        self.assertEqual(document_choices(docs), {"a - A": "hello"})
+
+    def test_missing_id_or_title_falls_back(self):
+        self.assertEqual(document_choices([{"text": "hi"}]), {"1 - Untitled": "hi"})
+
+
+if __name__ == "__main__":
+    unittest.main()

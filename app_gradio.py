@@ -1,5 +1,5 @@
 import gradio as gr
-from core.dataset import load_jsonl_dataset
+from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
@@ -9,8 +9,9 @@ from core.revision import format_qa, generic_questions, select_qa
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
 
-docs = load_jsonl_dataset(DATASET_PATH)
-doc_map = {f"{d['id']} - {d['title']}": d["text"] for d in docs}
+doc_map, dataset_warning = load_choices(DATASET_PATH)
+if dataset_warning:
+    print("Warning:", dataset_warning)
 doc_choices = ["-- none --"] + list(doc_map.keys())
 
 def load_doc(choice):

@@ -1,10 +1,45 @@
 import json
 
+
+class DatasetError(ValueError):
+    """A dataset line that is not valid JSON, with its file and line number."""
+
+
 def load_jsonl_dataset(path: str):
     docs = []
     with open(path, "r", encoding="utf-8") as f:
-        for line in f:
+        for lineno, line in enumerate(f, start=1):
             line = line.strip()
-            if line:
+            if not line:
+                continue
+            try:
                 docs.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise DatasetError(f"{path}, line {lineno}: not valid JSON ({e.msg})") from e
     return docs
+
+
+def document_choices(docs):
+    """Map "id - title" to text for the document picker.
+
+    A record without a text, or that is not an object, is skipped instead of
+    crashing the app at startup; a missing id or title falls back to its
+    position so the document can still be picked.
+    """
+    choices = {}
+    for i, d in enumerate(docs, start=1):
+        if not isinstance(d, dict) or not str(d.get("text") or "").strip():
+            continue
+        label = f"{d.get('id', i)} - {d.get('title') or 'Untitled'}"
+        choices[label] = d["text"]
+    return choices
+
+
+def load_choices(path: str):
+    """Document picker entries, plus a warning to show when the file can't be used."""
+    try:
+        return document_choices(load_jsonl_dataset(path)), None
+    except FileNotFoundError:
+        return {}, f"Dataset file not found: {path}"
+    except DatasetError as e:
+        return {}, str(e)

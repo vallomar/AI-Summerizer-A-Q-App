@@ -1,5 +1,5 @@
 import streamlit as st
-from core.dataset import load_jsonl_dataset
+from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
@@ -30,12 +30,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------- Load dataset ----------
-try:
-    docs = load_jsonl_dataset(DATASET_PATH)
-except:
-    docs = []
-
-doc_map = {f"{d['id']} - {d['title']}": d["text"] for d in docs}
+doc_map, dataset_warning = load_choices(DATASET_PATH)
 doc_choices = ["-- none --"] + list(doc_map.keys())
 
 def run_revision(text: str, lang: str):
@@ -66,6 +61,8 @@ col1, col2 = st.columns([1, 1])
 
 with col1:
     lang = st.radio("Language / Langue / اللغة", ["en", "fr", "ar"], horizontal=True)
+    if dataset_warning:
+        st.warning(dataset_warning)
     choice = st.selectbox("📚 Dataset Document", doc_choices)
 
     if st.button("Load selected document"):
