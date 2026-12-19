@@ -92,3 +92,32 @@ def format_qa(pairs: list[tuple[float, str, str]]) -> str:
         f"Q{i}: {q}\nA{i}: {ans}\n(Confidence: {score:.2f})\n\n"
         for i, (score, q, ans) in enumerate(pairs, start=1)
     )
+
+
+# "1." "2)" "Q3:" "-" "•" "*" at the start of a generated line
+_LIST_MARK = re.compile(r"^\s*(?:[-•*]+|(?:q\s*)?\d+\s*[.):-]|[٠-٩]+\s*[.)\-:])\s*", re.IGNORECASE)
+
+
+def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
+    """Turn the generator's raw output into a clean, de-duplicated question list.
+
+    Strips list markers such as "1.", "2)", "Q3:", "-" or "•" (Arabic-Indic
+    digits too), drops fragments under 6 characters, ends each question with
+    "?" (or "؟" for Arabic), and keeps the first n distinct questions.
+    """
+    out: list[str] = []
+    seen: set[str] = set()
+    for line in (generated or "").splitlines():
+        q = _LIST_MARK.sub("", line).strip()
+        if len(q) < 6:
+            continue
+        if not q.endswith(("?", "؟")):
+            q += "؟" if lang == "ar" else "?"
+        key = question_key(q)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(q)
+        if len(out) >= n:
+            break
+    return out

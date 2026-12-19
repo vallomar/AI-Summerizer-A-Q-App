@@ -1,6 +1,6 @@
 import unittest
 
-from core.revision import format_qa, generic_questions, question_key, select_qa
+from core.revision import format_qa, generic_questions, parse_questions, question_key, select_qa
 
 
 def fake(answers):
@@ -80,6 +80,26 @@ class HelperTests(unittest.TestCase):
     def test_format_qa(self):
         self.assertEqual(format_qa([(0.5, "Why?", "Because")]), "Q1: Why?\nA1: Because\n(Confidence: 0.50)\n\n")
         self.assertEqual(format_qa([]), "")
+
+
+class ParseQuestionsTests(unittest.TestCase):
+    def test_strips_list_markers(self):
+        raw = "1. What is ML?\n2) Why use data\nQ3: How does training work?\n- What is a model?\n• Who invented it?"
+        self.assertEqual(parse_questions(raw), [
+            "What is ML?", "Why use data?", "How does training work?", "What is a model?", "Who invented it?",
+        ])
+
+    def test_arabic_numbers_and_question_mark(self):
+        self.assertEqual(parse_questions("١. ما هو التعلم الآلي\n٢) لماذا نستخدم البيانات؟", lang="ar"),
+                         ["ما هو التعلم الآلي؟", "لماذا نستخدم البيانات؟"])
+
+    def test_drops_short_lines_and_repeats_and_caps(self):
+        raw = "ok\nWhat is ML?\n2. what is ml\nWhy data?\nHow so now?"
+        self.assertEqual(parse_questions(raw, n=2), ["What is ML?", "Why data?"])
+
+    def test_numbers_inside_a_question_are_kept(self):
+        self.assertEqual(parse_questions("What happened in 1990?"), ["What happened in 1990?"])
+        self.assertEqual(parse_questions(""), [])
 
 
 if __name__ == "__main__":

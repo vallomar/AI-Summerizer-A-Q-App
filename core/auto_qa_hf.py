@@ -1,5 +1,7 @@
 from transformers import pipeline
 
+from core.revision import parse_questions
+
 _qg = pipeline("text2text-generation", model="google/mt5-base")
 
 def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
@@ -31,27 +33,7 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
         )
 
     out = _qg(prompt, max_length=256, do_sample=False)[0]["generated_text"]
-    lines = [l.strip() for l in out.split("\n") if l.strip()]
-
-    qs = []
-    for l in lines:
-        l = l.lstrip("-• ").strip()
-        if len(l) < 6:
-            continue
-        if not l.endswith("?") and not l.endswith("؟"):
-            l += "؟" if lang == "ar" else "?"
-        qs.append(l)
-
-    # dedupe + limit
-    seen = set()
-    final = []
-    for q in qs:
-        qn = q.lower()
-        if qn not in seen:
-            final.append(q)
-            seen.add(qn)
-        if len(final) >= n_questions:
-            break
+    final = parse_questions(out, lang=lang, n=n_questions)
 
     if not final:
         if lang == "fr":
