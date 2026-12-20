@@ -32,7 +32,7 @@ python app_gradio.py
 
 ## Tests
 
-The unit tests cover the light helpers (dataset loading, language detection, export) and do not download any model:
+The unit tests cover the light helpers (dataset loading, language detection, export, Q&A selection) and the input handling of the three model wrappers, with the models replaced by stand-ins, so they need neither transformers nor a model download:
 
 ```bash
 pip install langdetect reportlab
@@ -40,6 +40,14 @@ python -m unittest discover -s tests -v
 ```
 
 They also run on every push through GitHub Actions.
+
+## Models
+
+Each model is downloaded and loaded the first time it is needed, not when the app starts:
+
+- summary: `csebuetnlp/mT5_multilingual_XLSum` (plain text in, no task prefix; input over 512 tokens is truncated)
+- questions: `google/mt5-base`
+- answers: `deepset/xlm-roberta-large-squad2`
 
 ## Project layout
 
