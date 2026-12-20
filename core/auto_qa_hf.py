@@ -1,8 +1,19 @@
-from transformers import pipeline
-
 from core.revision import parse_questions
 
-_qg = pipeline("text2text-generation", model="google/mt5-base")
+MODEL = "google/mt5-base"
+
+_qg = None
+
+
+def _get_qg():
+    # Load the model on first use, not at import.
+    global _qg
+    if _qg is None:
+        from transformers import pipeline
+
+        _qg = pipeline("text2text-generation", model=MODEL)
+    return _qg
+
 
 def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
     text = (text or "").strip()
@@ -32,7 +43,7 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
             f"TEXT:\n{text}"
         )
 
-    out = _qg(prompt, max_length=256, do_sample=False)[0]["generated_text"]
+    out = _get_qg()(prompt, max_length=256, do_sample=False)[0]["generated_text"]
     final = parse_questions(out, lang=lang, n=n_questions)
 
     if not final:
