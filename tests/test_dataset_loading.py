@@ -21,6 +21,13 @@ class LoadingTests(unittest.TestCase):
                 load_jsonl_dataset(path)
             self.assertIn("line 3", str(ctx.exception))
 
+    def test_byte_order_mark_is_not_a_json_error(self):
+        # Notepad saves "UTF-8" with a BOM; line 1 used to fail as invalid JSON.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "corpus.jsonl"
+            path.write_bytes('{"id": 1, "title": "Cell", "text": "ok"}\n'.encode("utf-8-sig"))
+            self.assertEqual(load_jsonl_dataset(str(path))[0]["id"], 1)
+
     def test_load_choices_reports_problems_instead_of_crashing(self):
         choices, warning = load_choices("does/not/exist.jsonl")
         self.assertEqual(choices, {})

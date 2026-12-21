@@ -7,7 +7,9 @@ class DatasetError(ValueError):
 
 def load_jsonl_dataset(path: str):
     docs = []
-    with open(path, "r", encoding="utf-8") as f:
+    # utf-8-sig drops the byte-order mark that Notepad and some exports put at the
+    # start of the file; with plain utf-8 it made line 1 "not valid JSON".
+    with open(path, "r", encoding="utf-8-sig") as f:
         for lineno, line in enumerate(f, start=1):
             line = line.strip()
             if not line:
