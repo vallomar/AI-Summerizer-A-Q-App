@@ -3,7 +3,7 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
-from core.revision import generic_questions, select_qa, too_short_message
+from core.revision import generic_questions, no_answers_message, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -89,4 +89,4 @@ with col2:
                     st.write(ans)
                     st.caption(f"Confidence: {score:.2f}")
         else:
-            st.warning("Could not extract strong answers. Try longer / clearer text.")
+            st.warning(no_answers_message(lang))

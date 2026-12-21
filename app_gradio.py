@@ -4,7 +4,7 @@ from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
 from core.exporter import make_txt, save_txt, save_pdf
-from core.revision import format_qa, generic_questions, select_qa, too_short_message
+from core.revision import format_qa, generic_questions, no_answers_message, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -42,7 +42,7 @@ def revision_mode(text, lang):
     qa_text = format_qa(top)
 
     if not qa_text.strip():
-        qa_text = "Could not extract strong answers. Try a longer / clearer text."
+        qa_text = no_answers_message(lang)
 
     # export
     notes_txt = make_txt(summary, qa_text, lang)

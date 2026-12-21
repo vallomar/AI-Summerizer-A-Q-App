@@ -1,6 +1,8 @@
 import unittest
 
-from core.revision import format_qa, generic_questions, parse_questions, question_key, select_qa, too_short_message
+from core.revision import (
+    format_qa, generic_questions, no_answers_message, parse_questions, question_key, select_qa, too_short_message,
+)
 
 
 def fake(answers):
@@ -92,6 +94,14 @@ class TooShortTests(unittest.TestCase):
     def test_none_at_or_above_the_limit_counting_stripped_text(self):
         self.assertIsNone(too_short_message("x" * 80, "en", 80))
         self.assertIsNotNone(too_short_message("   " + "x" * 79 + "   ", "en", 80))
+
+
+class NoAnswersTests(unittest.TestCase):
+    def test_message_in_the_users_language(self):
+        self.assertTrue(no_answers_message("en").startswith("Could not extract"))
+        self.assertTrue(no_answers_message("fr").startswith("Aucune réponse"))
+        self.assertIn("إجابات", no_answers_message("ar"))
+        self.assertEqual(no_answers_message("de"), no_answers_message("en"))
 
 
 class ParseQuestionsTests(unittest.TestCase):

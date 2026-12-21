@@ -56,6 +56,20 @@ def too_short_message(text: str | None, lang: str, min_chars: int) -> str | None
     return TOO_SHORT.get(lang, TOO_SHORT["en"])
 
 
+NO_ANSWERS = {
+    "en": "Could not extract strong answers. Try a longer or clearer text.",
+    "fr": "Aucune réponse fiable trouvée. Essayez un texte plus long ou plus clair.",
+    "ar": "تعذّر استخراج إجابات موثوقة. جرّب نصًا أطول أو أوضح.",
+}
+
+
+def no_answers_message(lang: str) -> str:
+    """Shown when no question got a good enough answer, in the user's language.
+    Both apps used to print it in English (with two different wordings), even
+    for a French or Arabic text."""
+    return NO_ANSWERS.get(lang, NO_ANSWERS["en"])
+
+
 def question_key(question: str) -> str:
     """Case, spacing and the final ? / ؟ do not make a question different."""
     q = re.sub(r"\s+", " ", question).strip().casefold()
