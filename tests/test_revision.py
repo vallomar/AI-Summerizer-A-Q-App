@@ -1,6 +1,6 @@
 import unittest
 
-from core.revision import format_qa, generic_questions, parse_questions, question_key, select_qa
+from core.revision import format_qa, generic_questions, parse_questions, question_key, select_qa, too_short_message
 
 
 def fake(answers):
@@ -80,6 +80,18 @@ class HelperTests(unittest.TestCase):
     def test_format_qa(self):
         self.assertEqual(format_qa([(0.5, "Why?", "Because")]), "Q1: Why?\nA1: Because\n(Confidence: 0.50)\n\n")
         self.assertEqual(format_qa([]), "")
+
+
+class TooShortTests(unittest.TestCase):
+    def test_message_in_the_users_language_below_the_limit(self):
+        self.assertEqual(too_short_message("abc", "fr", 80), "Texte trop court. Ajoutez plus de texte.")
+        self.assertIn("قصير", too_short_message("نص", "ar", 80))
+        self.assertTrue(too_short_message(None, "en", 1).startswith("Text too short"))
+        self.assertTrue(too_short_message("hi", "de", 80).startswith("Text too short"))
+
+    def test_none_at_or_above_the_limit_counting_stripped_text(self):
+        self.assertIsNone(too_short_message("x" * 80, "en", 80))
+        self.assertIsNotNone(too_short_message("   " + "x" * 79 + "   ", "en", 80))
 
 
 class ParseQuestionsTests(unittest.TestCase):

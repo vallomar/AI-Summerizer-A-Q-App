@@ -40,6 +40,22 @@ def generic_questions(lang: str) -> list[str]:
     return list(GENERIC_QUESTIONS.get(lang, GENERIC_QUESTIONS["en"]))
 
 
+TOO_SHORT = {
+    "en": "Text too short. Please add more text.",
+    "fr": "Texte trop court. Ajoutez plus de texte.",
+    "ar": "النص قصير جدًا، أضف نصًا أطول.",
+}
+
+
+def too_short_message(text: str | None, lang: str, min_chars: int) -> str | None:
+    """The "add more text" message in the user's language when the stripped text
+    has fewer than min_chars characters, else None. Both apps use it, so the
+    wording is the same in each and an unknown language falls back to English."""
+    if len((text or "").strip()) >= min_chars:
+        return None
+    return TOO_SHORT.get(lang, TOO_SHORT["en"])
+
+
 def question_key(question: str) -> str:
     """Case, spacing and the final ? / ؟ do not make a question different."""
     q = re.sub(r"\s+", " ", question).strip().casefold()

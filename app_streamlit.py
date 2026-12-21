@@ -3,7 +3,7 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
-from core.revision import generic_questions, select_qa
+from core.revision import generic_questions, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -35,10 +35,6 @@ doc_choices = ["-- none --"] + list(doc_map.keys())
 
 def run_revision(text: str, lang: str):
     text = (text or "").strip()
-    if len(text) < 80:
-        msg = "Texte trop court." if lang == "fr" else ("النص قصير جدًا." if lang == "ar" else "Text too short.")
-        return msg, []
-
     summary = summarize_text(text, lang=lang)
 
     # The summary round is a function, so it only runs if the first falls short.
@@ -75,7 +71,12 @@ with col1:
 with col2:
     st.markdown('<div class="card"><h3>✅ Output</h3><p class="small">Summary + Q&A will appear here.</p></div>', unsafe_allow_html=True)
 
-    if run:
+    # A too-short text used to come back as the "summary", under the Summary
+    # heading and followed by "Could not extract strong answers". Say it once.
+    short = too_short_message(text, lang, 80) if run else None
+    if short:
+        st.warning(short)
+    elif run:
         summary, qa_pairs = run_revision(text, lang)
 
         st.markdown('<div class="card"><h3>✅ Summary / Résumé / الملخص</h3></div>', unsafe_allow_html=True)

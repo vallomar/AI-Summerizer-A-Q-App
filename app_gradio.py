@@ -4,7 +4,7 @@ from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
 from core.exporter import make_txt, save_txt, save_pdf
-from core.revision import format_qa, generic_questions, select_qa
+from core.revision import format_qa, generic_questions, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -21,8 +21,8 @@ def load_doc(choice):
 
 def revision_mode(text, lang):
     text = (text or "").strip()
-    if len(text) < 200:
-        msg = "Texte trop court. Ajoutez plus de texte." if lang == "fr" else ("النص قصير جدًا، أضف نصًا أطول." if lang == "ar" else "Text too short. Please add more text.")
+    msg = too_short_message(text, lang, 200)
+    if msg:
         return msg, msg, None, None
 
     summary = summarize_text(text, lang=lang)
