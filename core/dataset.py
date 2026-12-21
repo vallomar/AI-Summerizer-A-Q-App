@@ -24,13 +24,19 @@ def document_choices(docs):
 
     A record without a text, or that is not an object, is skipped instead of
     crashing the app at startup; a missing id or title falls back to its
-    position so the document can still be picked.
+    position so the document can still be picked. Two records with the same
+    id and title used to share one label, so the second silently replaced the
+    first; the repeat now gets " (2)", " (3)" and so on.
     """
     choices = {}
     for i, d in enumerate(docs, start=1):
         if not isinstance(d, dict) or not str(d.get("text") or "").strip():
             continue
-        label = f"{d.get('id', i)} - {d.get('title') or 'Untitled'}"
+        base = f"{d.get('id', i)} - {d.get('title') or 'Untitled'}"
+        label, n = base, 1
+        while label in choices:
+            n += 1
+            label = f"{base} ({n})"
         choices[label] = d["text"]
     return choices
 

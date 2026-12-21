@@ -47,6 +47,12 @@ class ChoicesTests(unittest.TestCase):
     def test_missing_id_or_title_falls_back(self):
         self.assertEqual(document_choices([{"text": "hi"}]), {"1 - Untitled": "hi"})
 
+    def test_repeated_id_and_title_keep_every_document(self):
+        docs = [{"id": 7, "title": "Notes", "text": "one"}, {"id": 7, "title": "Notes", "text": "two"},
+                {"id": 7, "title": "Notes", "text": "three"}]
+        self.assertEqual(document_choices(docs),
+                         {"7 - Notes": "one", "7 - Notes (2)": "two", "7 - Notes (3)": "three"})
+
 
 if __name__ == "__main__":
     unittest.main()
