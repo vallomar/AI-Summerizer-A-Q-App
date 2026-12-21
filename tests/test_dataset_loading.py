@@ -28,6 +28,18 @@ class LoadingTests(unittest.TestCase):
             path.write_bytes('{"id": 1, "title": "Cell", "text": "ok"}\n'.encode("utf-8-sig"))
             self.assertEqual(load_jsonl_dataset(str(path))[0]["id"], 1)
 
+    def test_load_choices_reports_a_non_utf8_file_and_a_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "corpus.jsonl"
+            # Arabic saved as Windows-1256 is not valid UTF-8.
+            path.write_bytes('{"id": 1, "text": "مرحبا"}\n'.encode("cp1256"))
+            choices, warning = load_choices(str(path))
+            self.assertEqual(choices, {})
+            self.assertIn("not UTF-8", warning)
+            choices, warning = load_choices(tmp)
+            self.assertEqual(choices, {})
+            self.assertIn("folder", warning)
+
     def test_load_choices_reports_problems_instead_of_crashing(self):
         choices, warning = load_choices("does/not/exist.jsonl")
         self.assertEqual(choices, {})

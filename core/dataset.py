@@ -51,3 +51,9 @@ def load_choices(path: str):
         return {}, f"Dataset file not found: {path}"
     except DatasetError as e:
         return {}, str(e)
+    except UnicodeDecodeError:
+        # A file saved in another encoding (Windows-1256, Latin-1...) used to crash
+        # both apps at startup with a traceback.
+        return {}, f"Dataset file is not UTF-8 text: {path} (save it as UTF-8)"
+    except IsADirectoryError:
+        return {}, f"Dataset path is a folder, not a file: {path}"
