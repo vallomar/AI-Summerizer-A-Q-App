@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import textwrap
 from datetime import datetime
 from pathlib import Path
@@ -43,11 +44,25 @@ def save_txt(text: str, filename: str = "revision_notes.txt") -> str:
     return str(out_path)
 
 
+# Arabic, Arabic Supplement and the presentation forms.
+_ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def pdf_supported(text: str) -> bool:
+    """False when the text holds Arabic script. The PDF uses Helvetica, which has no
+    Arabic letters and no right-to-left shaping, so an Arabic page came out as rows of
+    empty boxes. The TXT export keeps the Arabic text."""
+    return not _ARABIC.search(text or "")
+
+
 def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
     """
     Optional PDF export.
-    If reportlab is not installed, returns empty string (no crash).
+    Returns an empty string (no crash, no file) if reportlab is not installed or
+    the text is Arabic, which Helvetica cannot draw (see pdf_supported).
     """
+    if not pdf_supported(text):
+        return ""
     try:
         # ✅ Import inside function to avoid IDE errors when dependency is missing
         from reportlab.pdfgen import canvas

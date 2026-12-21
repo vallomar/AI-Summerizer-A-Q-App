@@ -52,7 +52,7 @@ Each model is downloaded and loaded the first time it is needed, not when the ap
 ## Project layout
 
 - `app_streamlit.py`, `app_gradio.py`: the two web interfaces
-- `core/`: summarization, question generation, question answering, dataset loading and export (TXT/PDF)
+- `core/`: summarization, question generation, question answering, dataset loading and export (TXT, plus PDF for English and French; Arabic notes are TXT only, as the PDF font has no Arabic letters)
 - `datasets/`: the custom JSONL corpus
 - `tests/`: unit tests
 - `requirements.txt`: Python dependencies

@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.exporter import make_txt, save_pdf, save_txt, wrap_lines
+from core.exporter import make_txt, pdf_supported, save_pdf, save_txt, wrap_lines
 
 
 class ExporterTests(unittest.TestCase):
@@ -43,6 +43,14 @@ class ExporterTests(unittest.TestCase):
             if not saved:
                 self.skipTest("reportlab not installed")
             self.assertTrue(Path(saved).read_bytes().startswith(b"%PDF"))
+
+    def test_arabic_text_gets_no_pdf_instead_of_empty_boxes(self):
+        self.assertFalse(pdf_supported(make_txt("ملخص", "س: لماذا؟", "ar")))
+        self.assertTrue(pdf_supported(make_txt("résumé", "Q: pourquoi ?", "fr")))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "notes.pdf"
+            self.assertEqual(save_pdf("مرحبا بالعالم", str(target)), "")
+            self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":
