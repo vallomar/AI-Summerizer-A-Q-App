@@ -15,10 +15,19 @@ class ExporterTests(unittest.TestCase):
     def test_make_txt_french_header(self):
         text = make_txt("s", "q", "fr")
         self.assertTrue(text.startswith("Notes de révision (Généré: "))
+        self.assertIn("=== RÉSUMÉ ===\ns", text)
+        self.assertIn("=== QUESTIONS-RÉPONSES ===\nq", text)
+
+    def test_make_txt_arabic_section_titles(self):
+        text = make_txt("ملخص", "س1", "ar")
+        self.assertIn("=== الملخص ===\nملخص", text)
+        self.assertIn("=== أسئلة وأجوبة ===\nس1", text)
+        self.assertNotIn("SUMMARY", text)
 
     def test_make_txt_unknown_language_falls_back_to_english(self):
         text = make_txt("s", "q", "xx")
         self.assertTrue(text.startswith("Revision Notes (Generated: "))
+        self.assertIn("=== SUMMARY ===", text)
 
     def test_save_txt_writes_utf8_file(self):
         with tempfile.TemporaryDirectory() as tmp:

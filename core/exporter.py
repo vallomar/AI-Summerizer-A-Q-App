@@ -22,6 +22,13 @@ def wrap_lines(text: str, width: int = PDF_LINE_WIDTH) -> list[str]:
     return out
 
 
+SECTION_TITLES = {
+    "en": ("SUMMARY", "Q&A"),
+    "fr": ("RÉSUMÉ", "QUESTIONS-RÉPONSES"),
+    "ar": ("الملخص", "أسئلة وأجوبة"),
+}
+
+
 def make_txt(summary: str, qa_text: str, lang: str) -> str:
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     header = {
@@ -30,10 +37,13 @@ def make_txt(summary: str, qa_text: str, lang: str) -> str:
         "ar": f"ملاحظات للمراجعة (تم الإنشاء: {now})",
     }.get(lang, f"Revision Notes (Generated: {now})")
 
+    # Section titles follow the language too; they were "SUMMARY" and "Q&A" in
+    # English under a French or Arabic header.
+    summary_title, qa_title = SECTION_TITLES.get(lang, SECTION_TITLES["en"])
     content = (
         f"{header}\n\n"
-        f"=== SUMMARY ===\n{summary}\n\n"
-        f"=== Q&A ===\n{qa_text}\n"
+        f"=== {summary_title} ===\n{summary}\n\n"
+        f"=== {qa_title} ===\n{qa_text}\n"
     )
     return content
 
