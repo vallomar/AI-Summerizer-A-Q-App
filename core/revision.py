@@ -154,7 +154,9 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     seen: set[str] = set()
     for line in (generated or "").splitlines():
         q = _LIST_MARK.sub("", line).strip()
-        if len(q) < 6:
+        # A heading the generator writes before its list ("Here are some questions:")
+        # is not a question; it used to come out as "Here are some questions:?".
+        if len(q) < 6 or q.endswith((":", "：")):
             continue
         if not q.endswith(("?", "؟")):
             q += "؟" if lang == "ar" else "?"

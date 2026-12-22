@@ -110,6 +110,11 @@ class NoAnswersTests(unittest.TestCase):
 
 
 class ParseQuestionsTests(unittest.TestCase):
+    def test_heading_before_the_list_is_not_a_question(self):
+        out = parse_questions("Here are some questions:\n1. What is the main idea\nQuestions :\n", "en")
+        self.assertEqual(out, ["What is the main idea?"])
+        self.assertEqual(parse_questions("أسئلة حول النص:\n١. ما الفكرة الرئيسية", "ar"), ["ما الفكرة الرئيسية؟"])
+
     def test_strips_list_markers(self):
         raw = "1. What is ML?\n2) Why use data\nQ3: How does training work?\n- What is a model?\n• Who invented it?"
         self.assertEqual(parse_questions(raw), [
