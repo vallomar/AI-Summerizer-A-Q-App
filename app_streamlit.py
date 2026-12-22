@@ -3,7 +3,7 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
-from core.revision import generic_questions, no_answers_message, select_qa, too_short_message
+from core.revision import generic_questions, no_answers_message, qa_labels, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -84,9 +84,10 @@ with col2:
 
         st.markdown('<div class="card"><h3>✅ Q&A / Questions-Réponses / أسئلة وأجوبة</h3></div>', unsafe_allow_html=True)
         if isinstance(qa_pairs, list) and qa_pairs:
+            q_mark, _, conf = qa_labels(lang)
             for i, (score, q, ans) in enumerate(qa_pairs, start=1):
-                with st.expander(f"Q{i}: {q}"):
+                with st.expander(f"{q_mark}{i}: {q}"):
                     st.write(ans)
-                    st.caption(f"Confidence: {score:.2f}")
+                    st.caption(f"{conf}: {score:.2f}")
         else:
             st.warning(no_answers_message(lang))

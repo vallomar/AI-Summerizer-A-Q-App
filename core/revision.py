@@ -117,9 +117,24 @@ def select_qa(
     return found[:k]
 
 
-def format_qa(pairs: list[tuple[float, str, str]]) -> str:
+# Question / answer / confidence labels for the notes, so a French or Arabic
+# text no longer gets "Q1: ... A1: ... (Confidence: ...)" in English.
+QA_LABELS = {
+    "en": ("Q", "A", "Confidence"),
+    "fr": ("Q", "R", "Confiance"),
+    "ar": ("س", "ج", "الثقة"),
+}
+
+
+def qa_labels(lang: str) -> tuple[str, str, str]:
+    """(question mark, answer mark, confidence word); unknown languages get English."""
+    return QA_LABELS.get(lang, QA_LABELS["en"])
+
+
+def format_qa(pairs: list[tuple[float, str, str]], lang: str = "en") -> str:
+    q_mark, a_mark, conf = qa_labels(lang)
     return "".join(
-        f"Q{i}: {q}\nA{i}: {ans}\n(Confidence: {score:.2f})\n\n"
+        f"{q_mark}{i}: {q}\n{a_mark}{i}: {ans}\n({conf}: {score:.2f})\n\n"
         for i, (score, q, ans) in enumerate(pairs, start=1)
     )
 

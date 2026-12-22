@@ -39,7 +39,7 @@ def revision_mode(text, lang):
         answer=lambda q: answer_question_with_score(text, q),
         k=MIN_Q,
     )
-    qa_text = format_qa(top)
+    qa_text = format_qa(top, lang)
 
     if not qa_text.strip():
         qa_text = no_answers_message(lang)

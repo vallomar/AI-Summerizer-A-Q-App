@@ -83,6 +83,11 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(format_qa([(0.5, "Why?", "Because")]), "Q1: Why?\nA1: Because\n(Confidence: 0.50)\n\n")
         self.assertEqual(format_qa([]), "")
 
+    def test_format_qa_labels_follow_the_language(self):
+        self.assertEqual(format_qa([(0.5, "Pourquoi ?", "Parce que")], "fr"), "Q1: Pourquoi ?\nR1: Parce que\n(Confiance: 0.50)\n\n")
+        self.assertEqual(format_qa([(0.5, "لماذا؟", "لأن")], "ar"), "س1: لماذا؟\nج1: لأن\n(الثقة: 0.50)\n\n")
+        self.assertTrue(format_qa([(0.5, "Why?", "Because")], "de").startswith("Q1: Why?\nA1:"))
+
 
 class TooShortTests(unittest.TestCase):
     def test_message_in_the_users_language_below_the_limit(self):
