@@ -129,6 +129,14 @@ class ParseQuestionsTests(unittest.TestCase):
         raw = "ok\nWhat is ML?\n2. what is ml\nWhy data?\nHow so now?"
         self.assertEqual(parse_questions(raw, n=2), ["What is ML?", "Why data?"])
 
+    def test_strips_bracketed_numbers_and_letter_markers(self):
+        raw = "(1) What is AI?\n( 2 ) Why does it matter?\na) Who made it?\nB) When was it made?"
+        self.assertEqual(parse_questions(raw), [
+            "What is AI?", "Why does it matter?", "Who made it?", "When was it made?",
+        ])
+        # A question that merely starts with a word is left alone.
+        self.assertEqual(parse_questions("Are machines able to learn?"), ["Are machines able to learn?"])
+
     def test_numbers_inside_a_question_are_kept(self):
         self.assertEqual(parse_questions("What happened in 1990?"), ["What happened in 1990?"])
         self.assertEqual(parse_questions(""), [])
