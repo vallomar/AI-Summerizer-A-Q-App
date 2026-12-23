@@ -72,6 +72,11 @@ class ChoicesTests(unittest.TestCase):
         self.assertEqual(document_choices(docs),
                          {"7 - Notes": "one", "7 - Notes (2)": "two", "7 - Notes (3)": "three"})
 
+    def test_a_text_that_is_not_a_string_comes_back_as_text(self):
+        choices = document_choices([{"id": 1, "title": "Year", "text": 2026}, {"id": 2, "title": "Ok", "text": "fine"}])
+        self.assertEqual(choices, {"1 - Year": "2026", "2 - Ok": "fine"})
+        self.assertTrue(all(isinstance(v, str) for v in choices.values()))
+
 
 if __name__ == "__main__":
     unittest.main()

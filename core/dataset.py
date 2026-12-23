@@ -39,7 +39,9 @@ def document_choices(docs):
         while label in choices:
             n += 1
             label = f"{base} ({n})"
-        choices[label] = d["text"]
+        # A number or other non-text value (e.g. "text": 2026 in hand-made data) is passed on
+        # as text, so the apps can strip and summarise it like any other document.
+        choices[label] = d["text"] if isinstance(d["text"], str) else str(d["text"])
     return choices
 
 
