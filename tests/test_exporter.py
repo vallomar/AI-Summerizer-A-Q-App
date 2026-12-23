@@ -35,6 +35,20 @@ class ExporterTests(unittest.TestCase):
             saved = save_txt("ملاحظات", str(target))
             self.assertEqual(Path(saved).read_text(encoding="utf-8"), "ملاحظات")
 
+    def test_save_txt_creates_a_missing_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "exports" / "2026" / "notes.txt"
+            saved = save_txt("notes", str(target))
+            self.assertEqual(Path(saved).read_text(encoding="utf-8"), "notes")
+
+    def test_save_pdf_creates_a_missing_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "exports" / "notes.pdf"
+            saved = save_pdf("notes " * 50, str(target))
+            if not saved:
+                self.skipTest("reportlab not installed")
+            self.assertTrue(Path(saved).is_file())
+
     def test_wrap_lines_keeps_every_word_of_long_lines(self):
         long_line = " ".join(f"word{i}" for i in range(60))
         lines = wrap_lines(long_line, width=40)

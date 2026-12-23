@@ -50,6 +50,9 @@ def make_txt(summary: str, qa_text: str, lang: str) -> str:
 
 def save_txt(text: str, filename: str = "revision_notes.txt") -> str:
     out_path = Path(filename).resolve()
+    # A name such as "exports/notes.txt" failed with FileNotFoundError when the
+    # folder did not exist yet; create it.
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(text, encoding="utf-8")
     return str(out_path)
 
@@ -82,6 +85,7 @@ def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
         return ""
 
     out_path = Path(filename).resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
 
     c = canvas.Canvas(str(out_path), pagesize=A4)
     width, height = A4
