@@ -155,6 +155,9 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """
     out: list[str] = []
     seen: set[str] = set()
+    # n=0 (or less) asks for no questions; the check after appending used to return one.
+    if n < 1:
+        return out
     for line in (generated or "").splitlines():
         q = _LIST_MARK.sub("", line).strip()
         # A heading the generator writes before its list ("Here are some questions:")

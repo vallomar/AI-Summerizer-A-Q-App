@@ -137,6 +137,12 @@ class ParseQuestionsTests(unittest.TestCase):
         # A question that merely starts with a word is left alone.
         self.assertEqual(parse_questions("Are machines able to learn?"), ["Are machines able to learn?"])
 
+    def test_n_below_one_returns_no_questions(self):
+        raw = "What is AI?\nWhy does it matter?"
+        self.assertEqual(parse_questions(raw, n=0), [])
+        self.assertEqual(parse_questions(raw, n=-3), [])
+        self.assertEqual(parse_questions(raw, n=1), ["What is AI?"])
+
     def test_numbers_inside_a_question_are_kept(self):
         self.assertEqual(parse_questions("What happened in 1990?"), ["What happened in 1990?"])
         self.assertEqual(parse_questions(""), [])
