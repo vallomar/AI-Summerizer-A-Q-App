@@ -5,6 +5,11 @@ from langdetect import DetectorFactory, LangDetectException, detect
 DetectorFactory.seed = 0
 
 
+def _is_arabic_script(c: str) -> bool:
+    o = ord(c)
+    return 0x0600 <= o <= 0x06FF or 0x0750 <= o <= 0x077F or 0xFB50 <= o <= 0xFDFF or 0xFE70 <= o <= 0xFEFF
+
+
 def detect_lang(text: str) -> str:
     """
     Returns: 'en' or 'fr' or 'ar'
@@ -12,6 +17,12 @@ def detect_lang(text: str) -> str:
     text = (text or "").strip()
     if not text:
         return "en"
+    # The app only knows one language written in Arabic script, so mostly-Arabic text is
+    # Arabic. langdetect often calls a short Arabic text Persian or Urdu ("fa", "ur"),
+    # which used to fall through to English questions and labels.
+    letters = [c for c in text if c.isalpha()]
+    if letters and sum(_is_arabic_script(c) for c in letters) * 2 > len(letters):
+        return "ar"
     try:
         lang = detect(text)
     except LangDetectException:

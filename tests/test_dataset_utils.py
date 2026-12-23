@@ -46,6 +46,13 @@ class UtilsTests(unittest.TestCase):
     def test_detect_lang_falls_back_to_english_without_letters(self):
         self.assertEqual(detect_lang("12345 !!!"), "en")
 
+    def test_detect_lang_reads_mostly_arabic_script_as_arabic(self):
+        # Short Arabic texts that langdetect tends to call Persian or Urdu.
+        for text in ("ما هو", "كتاب جديد", "الذكاء الاصطناعي AI"):
+            self.assertEqual(detect_lang(text), "ar", text)
+        # A few Arabic words inside an English sentence do not make it Arabic.
+        self.assertEqual(detect_lang("The word كتاب means book in this sentence"), "en")
+
 
 if __name__ == "__main__":
     unittest.main()
