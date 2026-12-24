@@ -101,6 +101,10 @@ def select_qa(
     asked: set[str] = set()
     seen_answers: set[str] = set()
     found: list[tuple[float, str, str]] = []
+    # k=0 (or less) wants no answers; the model used to be asked every question of the
+    # first round anyway, which is the slow part, before an empty list came back.
+    if k < 1:
+        return found
     for questions, min_score in rounds:
         if len(found) >= k:
             break

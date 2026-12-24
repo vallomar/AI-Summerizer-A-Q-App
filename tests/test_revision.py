@@ -69,6 +69,16 @@ class SelectQaTests(unittest.TestCase):
         self.assertEqual(select_qa([(["a?"], 0.1)], answer), [])
 
 
+class NoAnswersWantedTests(unittest.TestCase):
+    def test_k_below_one_asks_the_model_nothing(self):
+        for k in (0, -2):
+            answer, asked = fake({"a?": ("one", 0.9)})
+            generated = []
+            self.assertEqual(select_qa([(["a?"], 0.1), (lambda: generated.append(1) or ["b?"], 0.0)], answer, k=k), [])
+            self.assertEqual(asked, [])
+            self.assertEqual(generated, [], "the costly generator is not run either")
+
+
 class SameAnswerTests(unittest.TestCase):
     def test_answers_differing_only_in_punctuation_or_spacing_count_once(self):
         answer, _ = fake({
