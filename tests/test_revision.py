@@ -125,6 +125,14 @@ class ParseQuestionsTests(unittest.TestCase):
         self.assertEqual(parse_questions("١. ما هو التعلم الآلي\n٢) لماذا نستخدم البيانات؟", lang="ar"),
                          ["ما هو التعلم الآلي؟", "لماذا نستخدم البيانات؟"])
 
+    def test_arabic_question_with_a_latin_question_mark_gets_the_arabic_one(self):
+        self.assertEqual(parse_questions("ما هو التعلم الآلي?\n2. لماذا نستخدم البيانات ?", lang="ar"),
+                         ["ما هو التعلم الآلي؟", "لماذا نستخدم البيانات؟"])
+        # the same question with either mark counts once
+        self.assertEqual(parse_questions("ما الفكرة الرئيسية?\nما الفكرة الرئيسية؟", lang="ar"), ["ما الفكرة الرئيسية؟"])
+        # other languages keep the "?" they were given
+        self.assertEqual(parse_questions("Pourquoi ?", lang="fr", n=1), ["Pourquoi ?"])
+
     def test_drops_short_lines_and_repeats_and_caps(self):
         raw = "ok\nWhat is ML?\n2. what is ml\nWhy data?\nHow so now?"
         self.assertEqual(parse_questions(raw, n=2), ["What is ML?", "Why data?"])

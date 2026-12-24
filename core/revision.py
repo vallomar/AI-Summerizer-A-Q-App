@@ -151,7 +151,8 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
 
     Strips list markers such as "1.", "2)", "Q3:", "-" or "•" (Arabic-Indic
     digits too), drops fragments under 6 characters, ends each question with
-    "?" (or "؟" for Arabic), and keeps the first n distinct questions.
+    "?" (always "؟" for Arabic, even when the generator wrote "?"), and keeps the
+    first n distinct questions.
     """
     out: list[str] = []
     seen: set[str] = set()
@@ -164,8 +165,12 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
         # is not a question; it used to come out as "Here are some questions:?".
         if len(q) < 6 or q.endswith((":", "：")):
             continue
-        if not q.endswith(("?", "؟")):
-            q += "؟" if lang == "ar" else "?"
+        if lang == "ar":
+            # An Arabic question ends with "؟"; the generator often writes a Latin "?" (or
+            # " ?"), which looked out of place next to the questions that got "؟" added.
+            q = q.rstrip(" ?؟") + "؟"
+        elif not q.endswith(("?", "؟")):
+            q += "?"
         key = question_key(q)
         if key in seen:
             continue
