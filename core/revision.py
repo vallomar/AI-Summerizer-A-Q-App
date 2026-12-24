@@ -76,6 +76,13 @@ def question_key(question: str) -> str:
     return q.rstrip(" ?؟")
 
 
+def answer_key(answer: str) -> str:
+    """Case, spacing and final punctuation do not make an answer different:
+    "Paris." and "paris" are the same answer."""
+    a = re.sub(r"\s+", " ", answer).strip().casefold()
+    return a.rstrip(" .,;:!?؟،؛")
+
+
 def select_qa(
     rounds: Iterable[tuple[Iterable[str] | Callable[[], Iterable[str]], float]],
     answer: Answer,
@@ -109,9 +116,11 @@ def select_qa(
             score = float(res.get("score", 0.0))
             if score < min_score or len(ans) < min_answer_len:
                 continue
-            if ans.casefold() in seen_answers:
+            # "Paris." and "paris" used to count as two answers, so the notes asked the same
+            # thing twice in different words.
+            if answer_key(ans) in seen_answers:
                 continue
-            seen_answers.add(ans.casefold())
+            seen_answers.add(answer_key(ans))
             found.append((score, q, ans))
     found.sort(key=lambda x: x[0], reverse=True)
     return found[:k]

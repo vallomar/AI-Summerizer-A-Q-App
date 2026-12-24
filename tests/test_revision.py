@@ -69,6 +69,16 @@ class SelectQaTests(unittest.TestCase):
         self.assertEqual(select_qa([(["a?"], 0.1)], answer), [])
 
 
+class SameAnswerTests(unittest.TestCase):
+    def test_answers_differing_only_in_punctuation_or_spacing_count_once(self):
+        answer, _ = fake({
+            "Capital?": ("Paris.", 0.9), "Main city?": ("paris", 0.8), "Where?": (" Paris ! ", 0.7),
+            "ما العاصمة؟": ("نواكشوط", 0.6), "أين؟": ("نواكشوط.", 0.5), "Who?": ("Omar", 0.4),
+        })
+        top = select_qa([(["Capital?", "Main city?", "Where?", "ما العاصمة؟", "أين؟", "Who?"], 0.1)], answer, k=5)
+        self.assertEqual([a for _, _, a in top], ["Paris.", "نواكشوط", "Omar"])
+
+
 class HelperTests(unittest.TestCase):
     def test_question_key_ignores_case_spaces_and_question_mark(self):
         self.assertEqual(question_key("  What  is it ? "), question_key("what is it"))
