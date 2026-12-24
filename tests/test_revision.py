@@ -133,6 +133,14 @@ class ParseQuestionsTests(unittest.TestCase):
         # other languages keep the "?" they were given
         self.assertEqual(parse_questions("Pourquoi ?", lang="fr", n=1), ["Pourquoi ?"])
 
+    def test_spelled_out_question_numbers_and_persian_digits(self):
+        raw = "Question 1: What is AI?\nquestion 2 - Why does it matter?\nQuestion 3 : Qui l'a inventé ?"
+        self.assertEqual(parse_questions(raw), ["What is AI?", "Why does it matter?", "Qui l'a inventé ?"])
+        self.assertEqual(parse_questions("سؤال 1: ما الفكرة الرئيسية\nالسؤال ٢: لماذا هذا مهم\n۳. كيف يعمل", "ar"),
+                         ["ما الفكرة الرئيسية؟", "لماذا هذا مهم؟", "كيف يعمل؟"])
+        # a question that starts with the word "question" but no number is left alone
+        self.assertEqual(parse_questions("Question marks are used how?"), ["Question marks are used how?"])
+
     def test_drops_short_lines_and_repeats_and_caps(self):
         raw = "ok\nWhat is ML?\n2. what is ml\nWhy data?\nHow so now?"
         self.assertEqual(parse_questions(raw, n=2), ["What is ML?", "Why data?"])
