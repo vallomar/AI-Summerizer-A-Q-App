@@ -74,9 +74,20 @@ class NoAnswersWantedTests(unittest.TestCase):
         for k in (0, -2):
             answer, asked = fake({"a?": ("one", 0.9)})
             generated = []
-            self.assertEqual(select_qa([(["a?"], 0.1), (lambda: generated.append(1) or ["b?"], 0.0)], answer, k=k), [])
+            self.assertEqual(select_qa([(["a?"], 0.1), (lambda g=generated: g.append(1) or ["b?"], 0.0)], answer, k=k), [])
             self.assertEqual(asked, [])
             self.assertEqual(generated, [], "the costly generator is not run either")
+
+
+class BadScoreTests(unittest.TestCase):
+    def test_missing_or_nan_score_is_not_a_good_answer(self):
+        def answer(q):
+            return {"a?": {"answer": "one", "score": None}, "b?": {"answer": "two", "score": float("nan")},
+                    "c?": {"answer": "three", "score": "0.7"}, "d?": {"answer": "four"}}[q]
+        top = select_qa([(["a?", "b?", "c?", "d?"], 0.1)], answer, k=3)
+        self.assertEqual(top, [(0.7, "c?", "three")])
+        # a round with no minimum still keeps them, at score 0
+        self.assertEqual(len(select_qa([(["a?", "b?"], 0.0)], answer, k=3)), 2)
 
 
 class SameAnswerTests(unittest.TestCase):

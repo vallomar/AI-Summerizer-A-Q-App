@@ -6,6 +6,7 @@ without the multi-GB transformers stack.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Callable, Iterable
 
@@ -76,6 +77,17 @@ def question_key(question: str) -> str:
     return q.rstrip(" ?؟")
 
 
+def _score(value) -> float:
+    """The answer's score as a number. A missing score (None) used to raise a TypeError, and
+    NaN passed every threshold (NaN < 0.1 is False) and then sorted at random; both count
+    as 0, so the answer is only kept when the round asks for no minimum."""
+    try:
+        score = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return score if math.isfinite(score) else 0.0
+
+
 def answer_key(answer: str) -> str:
     """Case, spacing and final punctuation do not make an answer different:
     "Paris." and "paris" are the same answer."""
@@ -117,7 +129,7 @@ def select_qa(
             asked.add(key)
             res = answer(q)
             ans = (res.get("answer") or "").strip()
-            score = float(res.get("score", 0.0))
+            score = _score(res.get("score"))
             if score < min_score or len(ans) < min_answer_len:
                 continue
             # "Paris." and "paris" used to count as two answers, so the notes asked the same
