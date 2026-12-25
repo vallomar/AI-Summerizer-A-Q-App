@@ -3,6 +3,7 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
+from core.utils import resolve_lang
 from core.revision import generic_questions, no_answers_message, qa_labels, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
@@ -56,7 +57,8 @@ st.write("**EN / FR / AR** — Summary + revision questions with answers.")
 col1, col2 = st.columns([1, 1])
 
 with col1:
-    lang = st.radio("Language / Langue / اللغة", ["en", "fr", "ar"], horizontal=True)
+    # "auto" (the default) reads the language from the text itself.
+    lang_choice = st.radio("Language / Langue / اللغة", ["auto", "en", "fr", "ar"], horizontal=True)
     if dataset_warning:
         st.warning(dataset_warning)
     choice = st.selectbox("📚 Dataset Document", doc_choices)
@@ -67,6 +69,7 @@ with col1:
     text = st.text_area("📝 Text Input", height=240, value=st.session_state.get("text", ""))
 
     run = st.button("🚀 Generate (Summary + Auto Q&A)")
+    lang = resolve_lang(lang_choice, text)
 
 with col2:
     st.markdown('<div class="card"><h3>✅ Output</h3><p class="small">Summary + Q&A will appear here.</p></div>', unsafe_allow_html=True)

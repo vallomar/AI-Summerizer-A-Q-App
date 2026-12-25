@@ -56,3 +56,14 @@ class UtilsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResolveLangTests(unittest.TestCase):
+    def test_a_picked_language_wins_and_auto_reads_the_text(self):
+        from core.utils import resolve_lang
+        arabic = "التعلم الآلي فرع من فروع الذكاء الاصطناعي."
+        self.assertEqual(resolve_lang("fr", arabic), "fr")
+        self.assertEqual(resolve_lang("auto", arabic), "ar")
+        self.assertEqual(resolve_lang(None, "L'apprentissage automatique permet aux machines d'apprendre."), "fr")
+        self.assertEqual(resolve_lang("auto", ""), "en")
+        self.assertEqual(resolve_lang("de", "Machine learning lets computers learn from data."), "en")

@@ -25,7 +25,7 @@ python app_gradio.py
 
 ## Example
 
-1. Pick a language (EN, FR or AR) and paste a paragraph into the text box, or load a document from the dataset.
+1. Leave the language on **auto** (it is read from the text) or pick EN, FR or AR, and paste a paragraph into the text box, or load a document from the dataset.
 2. Click "Generate (Summary + Auto Q&A)".
 3. The app returns a short summary of the paragraph.
 4. It also generates revision questions from the text and answers each one with the span of the text that best matches, shown with a confidence score. The three most confident question and answer pairs are kept.

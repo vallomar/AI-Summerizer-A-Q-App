@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from langdetect import DetectorFactory, LangDetectException, detect
 
 # langdetect is random by default: the same short text can come back as a
@@ -34,6 +36,18 @@ def detect_lang(text: str) -> str:
     if lang.startswith("ar"):
         return "ar"
     return "en"
+
+
+LANGUAGES = ("en", "fr", "ar")
+
+
+def resolve_lang(choice: str | None, text: str) -> str:
+    """The language picked in the app, or the text's own language for "auto" (or nothing).
+
+    Both apps used to start on English, so a French or Arabic text pasted without changing
+    the picker got English questions and labels; "auto" now reads the text instead.
+    """
+    return choice if choice in LANGUAGES else detect_lang(text)
 
 
 def clean_text(t: str) -> str:

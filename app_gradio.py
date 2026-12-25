@@ -6,6 +6,7 @@ from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
 from core.exporter import make_txt, new_export_dir, save_txt, save_pdf
+from core.utils import resolve_lang
 from core.revision import format_qa, generic_questions, no_answers_message, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
@@ -23,6 +24,7 @@ def load_doc(choice):
 
 def revision_mode(text, lang):
     text = (text or "").strip()
+    lang = resolve_lang(lang, text)
     msg = too_short_message(text, lang, 200)
     if msg:
         return msg, msg, None, None
@@ -110,7 +112,7 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="indigo"), css=CSS) as demo:
 
     with gr.Row(equal_height=True):
         with gr.Column(scale=1):
-            lang = gr.Radio(["en", "fr", "ar"], value="en", label="🌍 Language / Langue / اللغة")
+            lang = gr.Radio(["auto", "en", "fr", "ar"], value="auto", label="🌍 Language / Langue / اللغة")
         with gr.Column(scale=2):
             choice = gr.Dropdown(doc_choices, label="📚 Dataset Document")
         with gr.Column(scale=1):
