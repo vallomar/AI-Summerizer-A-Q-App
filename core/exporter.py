@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import tempfile
 import textwrap
 from datetime import datetime
 from pathlib import Path
@@ -46,6 +47,16 @@ def make_txt(summary: str, qa_text: str, lang: str) -> str:
         f"=== {qa_title} ===\n{qa_text}\n"
     )
     return content
+
+
+def new_export_dir(prefix: str = "revision-notes-") -> str:
+    """A new, empty folder for one set of exported notes.
+
+    The Gradio app is shared with share=True, and every run wrote revision_notes.txt and
+    .pdf into the working folder: two people generating notes at the same time could
+    download each other's file. Each run now saves into a folder of its own.
+    """
+    return tempfile.mkdtemp(prefix=prefix)
 
 
 def save_txt(text: str, filename: str = "revision_notes.txt") -> str:

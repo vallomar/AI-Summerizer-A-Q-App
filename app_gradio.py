@@ -1,9 +1,11 @@
+import os
+
 import gradio as gr
 from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
-from core.exporter import make_txt, save_txt, save_pdf
+from core.exporter import make_txt, new_export_dir, save_txt, save_pdf
 from core.revision import format_qa, generic_questions, no_answers_message, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
@@ -44,10 +46,12 @@ def revision_mode(text, lang):
     if not qa_text.strip():
         qa_text = no_answers_message(lang)
 
-    # export
+    # export, into a folder of this run's own so people using the shared link at the
+    # same time never get each other's notes
     notes_txt = make_txt(summary, qa_text, lang)
-    txt_path = save_txt(notes_txt, "revision_notes.txt")
-    pdf_path = save_pdf(notes_txt, "revision_notes.pdf")
+    folder = new_export_dir()
+    txt_path = save_txt(notes_txt, os.path.join(folder, "revision_notes.txt"))
+    pdf_path = save_pdf(notes_txt, os.path.join(folder, "revision_notes.pdf"))
     pdf_out = pdf_path if pdf_path else None
 
     return summary, qa_text, txt_path, pdf_out

@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.exporter import make_txt, pdf_supported, save_pdf, save_txt, wrap_lines
+from core.exporter import make_txt, new_export_dir, pdf_supported, save_pdf, save_txt, wrap_lines
 
 
 class ExporterTests(unittest.TestCase):
@@ -74,6 +74,21 @@ class ExporterTests(unittest.TestCase):
             target = Path(tmp) / "notes.pdf"
             self.assertEqual(save_pdf("مرحبا بالعالم", str(target)), "")
             self.assertFalse(target.exists())
+
+    def test_each_export_gets_a_new_empty_folder(self):
+        a, b = new_export_dir(), new_export_dir()
+        try:
+            self.assertNotEqual(a, b)
+            self.assertEqual(list(Path(a).iterdir()), [])
+            first = save_txt("notes for A", str(Path(a) / "revision_notes.txt"))
+            second = save_txt("notes for B", str(Path(b) / "revision_notes.txt"))
+            # same file name, two runs: neither overwrites the other
+            self.assertEqual(Path(first).read_text(encoding="utf-8"), "notes for A")
+            self.assertEqual(Path(second).read_text(encoding="utf-8"), "notes for B")
+        finally:
+            import shutil
+            shutil.rmtree(a, ignore_errors=True)
+            shutil.rmtree(b, ignore_errors=True)
 
 
 if __name__ == "__main__":
