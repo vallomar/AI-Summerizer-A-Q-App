@@ -1,3 +1,5 @@
+import math
+
 MODEL = "deepset/xlm-roberta-large-squad2"
 
 _qa = None
@@ -20,8 +22,18 @@ def answer_question_with_score(context: str, question: str):
         return {"answer": "", "score": 0.0}
 
     res = _get_qa()(question=question, context=context)
+    # With top_k above 1 the pipeline returns a list of candidates, best first.
+    if isinstance(res, list):
+        res = res[0] if res else {}
     ans = (res.get("answer") or "").strip()
-    score = float(res.get("score", 0.0))
+    # A score of None used to raise a TypeError here, before the app could skip the answer;
+    # None, text or NaN now count as 0.
+    try:
+        score = float(res.get("score") or 0.0)
+    except (TypeError, ValueError):
+        score = 0.0
+    if not math.isfinite(score):
+        score = 0.0
 
     if not ans:
         return {"answer": "", "score": 0.0}

@@ -19,6 +19,18 @@ class AnswerQuestionTests(unittest.TestCase):
             self.assertEqual(qa_hf.answer_question_with_score("ctx", "capital?"), {"answer": "Paris", "score": 0.87})
             self.assertEqual(qa_hf.answer_question_with_score("ctx", "other?"), {"answer": "", "score": 0.0})
 
+    def test_a_missing_or_odd_score_counts_as_zero(self):
+        for score in (None, "n/a", float("nan")):
+            with mock.patch.object(qa_hf, "_get_qa", return_value=lambda **k: {"answer": "Paris", "score": score}):
+                self.assertEqual(qa_hf.answer_question_with_score("ctx", "capital?"), {"answer": "Paris", "score": 0.0})
+
+    def test_a_list_of_candidates_uses_the_best_one(self):
+        best = [{"answer": "Paris", "score": 0.9}, {"answer": "Lyon", "score": 0.1}]
+        with mock.patch.object(qa_hf, "_get_qa", return_value=lambda **k: best):
+            self.assertEqual(qa_hf.answer_question_with_score("ctx", "capital?"), {"answer": "Paris", "score": 0.9})
+        with mock.patch.object(qa_hf, "_get_qa", return_value=lambda **k: []):
+            self.assertEqual(qa_hf.answer_question_with_score("ctx", "capital?"), {"answer": "", "score": 0.0})
+
 
 class GenerateQuestionsTests(unittest.TestCase):
     def test_short_text_gets_one_question_without_loading_the_model(self):
