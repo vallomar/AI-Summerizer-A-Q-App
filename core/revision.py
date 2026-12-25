@@ -177,8 +177,8 @@ _LIST_MARK = re.compile(
 def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """Turn the generator's raw output into a clean, de-duplicated question list.
 
-    Strips list markers such as "1.", "2)", "Q3:", "-" or "•" (Arabic-Indic
-    digits too), drops fragments under 6 characters, ends each question with
+    Splits a line that holds several questions, strips list markers such as
+    "1.", "2)", "Q3:", "-" or "•" (Arabic-Indic digits too), drops fragments under 6 characters, ends each question with
     "?" (always "؟" for Arabic, even when the generator wrote "?"), and keeps the
     first n distinct questions.
     """
@@ -187,7 +187,11 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     # n=0 (or less) asks for no questions; the check after appending used to return one.
     if n < 1:
         return out
-    for line in (generated or "").splitlines():
+    # The generator often ignores "one question per line" and writes several on one line
+    # ("What is X? Why does Y matter? 3. How?"); that used to come out as one long question.
+    # Split after each ? or ؟ that is followed by more text.
+    parts = (p for line in (generated or "").splitlines() for p in re.split(r"(?<=[?؟])\s+", line))
+    for line in parts:
         q = _LIST_MARK.sub("", line).strip()
         # A heading the generator writes before its list ("Here are some questions:")
         # is not a question; it used to come out as "Here are some questions:?".

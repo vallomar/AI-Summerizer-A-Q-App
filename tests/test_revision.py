@@ -195,5 +195,23 @@ class ParseQuestionsTests(unittest.TestCase):
         self.assertEqual(parse_questions(""), [])
 
 
+
+class SeveralQuestionsOnOneLineTests(unittest.TestCase):
+    def test_a_line_with_several_questions_is_split(self):
+        out = parse_questions("1. What is X? 2. Why does Y matter? How does Z work?")
+        self.assertEqual(out, ["What is X?", "Why does Y matter?", "How does Z work?"])
+
+    def test_arabic_questions_on_one_line_are_split(self):
+        out = parse_questions("ما هو الماء؟ لماذا نحتاجه؟", lang="ar")
+        self.assertEqual(out, ["ما هو الماء؟", "لماذا نحتاجه؟"])
+
+    def test_a_question_mark_inside_a_word_does_not_split(self):
+        self.assertEqual(parse_questions("What does ?x mean in SPARQL"), ["What does ?x mean in SPARQL?"])
+
+    def test_french_spacing_before_the_question_mark_still_splits(self):
+        out = parse_questions("Quel est le sujet ? Pourquoi est-ce important ?", lang="fr")
+        self.assertEqual(out, ["Quel est le sujet ?", "Pourquoi est-ce important ?"])
+
+
 if __name__ == "__main__":
     unittest.main()
