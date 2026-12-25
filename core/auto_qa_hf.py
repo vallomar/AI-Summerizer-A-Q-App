@@ -43,7 +43,10 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
             f"TEXT:\n{text}"
         )
 
-    out = _get_qg()(prompt, max_length=256, do_sample=False)[0]["generated_text"]
+    # truncation: mT5 is trained on 512-token inputs; a long text used to go in whole, which
+    # is slow, can run out of memory, and makes the model ignore the instruction at the top.
+    # The instruction comes first, so cutting the end keeps it.
+    out = _get_qg()(prompt, max_length=256, do_sample=False, truncation=True)[0]["generated_text"]
     final = parse_questions(out, lang=lang, n=n_questions)
 
     if not final:

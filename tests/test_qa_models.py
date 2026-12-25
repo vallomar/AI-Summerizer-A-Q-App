@@ -39,6 +39,19 @@ class GenerateQuestionsTests(unittest.TestCase):
             qs = auto_qa_hf.generate_questions("A long enough text about X and Y. " * 5, "en")
         self.assertEqual(qs, ["What is the topic?", "What are the key points?", "Why is it important?"])
 
+    def test_long_text_is_truncated_with_the_instruction_kept(self):
+        calls = []
+
+        def fake(prompt, **kwargs):
+            calls.append((prompt, kwargs))
+            return [{"generated_text": "What is X?"}]
+
+        with mock.patch.object(auto_qa_hf, "_get_qg", return_value=fake):
+            auto_qa_hf.generate_questions("A very long text about X. " * 2000, "fr")
+        prompt, kwargs = calls[0]
+        self.assertTrue(kwargs.get("truncation"))
+        self.assertTrue(prompt.startswith("Génère des questions"))
+
 
 if __name__ == "__main__":
     unittest.main()
