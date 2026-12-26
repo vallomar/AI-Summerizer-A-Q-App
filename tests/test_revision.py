@@ -223,3 +223,15 @@ class SeveralQuestionsOnOneLineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArabicMarksTests(unittest.TestCase):
+    def test_vowel_marks_and_tatweel_do_not_make_a_new_answer(self):
+        answer, _ = fake({"من؟": ("مُحَمَّد", 0.9), "من هو؟": ("محمد.", 0.8), "أين؟": ("نـواكشوط", 0.7)})
+        found = select_qa([(["من؟", "من هو؟", "أين؟"], 0.1)], answer, k=3)
+        self.assertEqual([a for _, _, a in found], ["مُحَمَّد", "نـواكشوط"])
+
+    def test_vowel_marks_do_not_make_a_new_question(self):
+        self.assertEqual(question_key("ما عَاصِمَةُ موريتانيا؟"), question_key("ما عاصمة موريتانيا ؟"))
+        self.assertEqual(parse_questions("ما عَاصِمَةُ موريتانيا؟\nما عاصمة موريتانيا؟", lang="ar"),
+                         ["ما عَاصِمَةُ موريتانيا؟"])

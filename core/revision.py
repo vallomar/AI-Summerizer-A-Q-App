@@ -76,9 +76,15 @@ def no_answers_message(lang: str) -> str:
     return NO_ANSWERS.get(lang, NO_ANSWERS["en"])
 
 
+# Arabic short vowels, shadda, sukun, the dagger alef and the tatweel stretch. The generator and
+# the QA model write them on some words and not others, so "مُحَمَّد" and "محمد" were counted
+# as two answers (and two questions) though they are one word.
+_ARABIC_MARKS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+
+
 def question_key(question: str) -> str:
-    """Case, spacing and the final ? / ؟ do not make a question different."""
-    q = re.sub(r"\s+", " ", question).strip().casefold()
+    """Case, spacing, Arabic vowel marks and the final ? / ؟ do not make a question different."""
+    q = re.sub(r"\s+", " ", _ARABIC_MARKS.sub("", question)).strip().casefold()
     return q.rstrip(" ?؟")
 
 
@@ -94,9 +100,9 @@ def _score(value) -> float:
 
 
 def answer_key(answer: str) -> str:
-    """Case, spacing and final punctuation do not make an answer different:
-    "Paris." and "paris" are the same answer."""
-    a = re.sub(r"\s+", " ", answer).strip().casefold()
+    """Case, spacing, Arabic vowel marks and final punctuation do not make an answer
+    different: "Paris." and "paris" are the same answer, and so are "مُحَمَّد" and "محمد"."""
+    a = re.sub(r"\s+", " ", _ARABIC_MARKS.sub("", answer)).strip().casefold()
     return a.rstrip(" .,;:!?؟،؛")
 
 
