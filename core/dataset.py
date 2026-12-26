@@ -48,7 +48,14 @@ def document_choices(docs):
 def load_choices(path: str):
     """Document picker entries, plus a warning to show when the file can't be used."""
     try:
-        return document_choices(load_jsonl_dataset(path)), None
+        docs = load_jsonl_dataset(path)
+        choices = document_choices(docs)
+        # An empty file, or one whose records all lack a "text", gave an empty picker with no
+        # word of why; say so like the other problems.
+        if not choices:
+            return {}, (f"Dataset file has no documents: {path}" if not docs else
+                        f'Dataset file has no document with a "text" field: {path}')
+        return choices, None
     except FileNotFoundError:
         return {}, f"Dataset file not found: {path}"
     except DatasetError as e:

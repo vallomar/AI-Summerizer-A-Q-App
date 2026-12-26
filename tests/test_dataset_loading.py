@@ -49,6 +49,18 @@ class LoadingTests(unittest.TestCase):
             self.assertEqual(choices, {})
             self.assertIn("line 1", warning)
 
+    def test_load_choices_says_when_no_document_can_be_picked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            choices, warning = load_choices(write(tmp, "\n\n"))
+            self.assertEqual(choices, {})
+            self.assertIn("no documents", warning)
+            choices, warning = load_choices(write(tmp, '{"id": 1, "title": "A"}\n{"id": 2, "text": "  "}\n'))
+            self.assertEqual(choices, {})
+            self.assertIn('"text"', warning)
+            choices, warning = load_choices(write(tmp, '{"id": 1, "text": "Some text"}\n'))
+            self.assertEqual(list(choices.values()), ["Some text"])
+            self.assertIsNone(warning)
+
     def test_shipped_dataset_loads(self):
         choices, warning = load_choices(str(ROOT / "datasets" / "my_dataset.jsonl"))
         self.assertIsNone(warning)
