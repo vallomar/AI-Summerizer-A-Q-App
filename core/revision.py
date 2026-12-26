@@ -185,6 +185,18 @@ _LIST_MARK = re.compile(
 )
 
 
+_DOUBLE_QUOTES = "\"“”„«»‹›「」"
+_QUOTE_EDGES = _DOUBLE_QUOTES + "'‘’ \t\u00a0\u202f"
+
+
+def _unquote(q: str) -> str:
+    """The question without the quotes around it. Quotes go only when none is left inside:
+    'What is "osmosis"' keeps its quotes. A closing quote cut off by the split after "?"
+    (« A ? » « B ? ») is dropped the same way."""
+    core = q.strip(_QUOTE_EDGES)
+    return core if not any(c in _DOUBLE_QUOTES for c in core) else q
+
+
 def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """Turn the generator's raw output into a clean, de-duplicated question list.
 
@@ -201,9 +213,14 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     # The generator often ignores "one question per line" and writes several on one line
     # ("What is X? Why does Y matter? 3. How?"); that used to come out as one long question.
     # Split after each ? or ؟ that is followed by more text.
-    parts = (p for line in (generated or "").splitlines() for p in re.split(r"(?<=[?؟])\s+", line))
+    # A closing quote right after the "?" belongs to that question ('"What is X?" "Why?"').
+    parts = (p for line in (generated or "").splitlines()
+             for p in re.split(r"(?<=[?؟])[\"”’»›」]*\s+", line))
     for line in parts:
         q = _LIST_MARK.sub("", line).strip()
+        # A question wrapped in quotes ("What is X?", « Pourquoi ? », “...”) used to keep them and,
+        # ending in a quote rather than "?", got a second "?" after it: '"What is X?"?'.
+        q = _unquote(q)
         # A heading the generator writes before its list ("Here are some questions:")
         # is not a question; it used to come out as "Here are some questions:?".
         if len(q) < 6 or q.endswith((":", "：")):

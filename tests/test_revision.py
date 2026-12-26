@@ -235,3 +235,22 @@ class ArabicMarksTests(unittest.TestCase):
         self.assertEqual(question_key("ما عَاصِمَةُ موريتانيا؟"), question_key("ما عاصمة موريتانيا ؟"))
         self.assertEqual(parse_questions("ما عَاصِمَةُ موريتانيا؟\nما عاصمة موريتانيا؟", lang="ar"),
                          ["ما عَاصِمَةُ موريتانيا؟"])
+
+
+class QuotedQuestionsTests(unittest.TestCase):
+    def test_quotes_around_a_question_are_dropped(self):
+        out = parse_questions('1. "What is photosynthesis?"\n- “Why do plants need light?”', lang="en")
+        self.assertEqual(out, ["What is photosynthesis?", "Why do plants need light?"])
+        self.assertEqual(parse_questions("« Pourquoi la lumière compte-t-elle ? »", lang="fr"),
+                         ["Pourquoi la lumière compte-t-elle ?"])
+        self.assertEqual(parse_questions("«ما هو التمثيل الضوئي؟»", lang="ar"), ["ما هو التمثيل الضوئي؟"])
+
+    def test_a_quote_inside_the_question_stays(self):
+        self.assertEqual(parse_questions('What does "osmosis" mean?'), ['What does "osmosis" mean?'])
+        self.assertEqual(parse_questions('What is "osmosis"'), ['What is "osmosis"?'])
+        self.assertEqual(parse_questions("Qu'est-ce que l’osmose ?", lang="fr"), ["Qu'est-ce que l’osmose ?"])
+
+    def test_several_quoted_questions_on_one_line(self):
+        self.assertEqual(parse_questions('"What is X?" "Why is Y?"'), ["What is X?", "Why is Y?"])
+        self.assertEqual(parse_questions("« Qui est-ce ? » « Où est-ce ? »", lang="fr"),
+                         ["Qui est-ce ?", "Où est-ce ?"])
