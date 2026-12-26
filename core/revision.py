@@ -49,10 +49,15 @@ TOO_SHORT = {
 
 
 def too_short_message(text: str | None, lang: str, min_chars: int) -> str | None:
-    """The "add more text" message in the user's language when the stripped text
-    has fewer than min_chars characters, else None. Both apps use it, so the
-    wording is the same in each and an unknown language falls back to English."""
-    if len((text or "").strip()) >= min_chars:
+    """The "add more text" message in the user's language when the text has fewer than
+    min_chars characters, else None. Both apps use it, so the wording is the same in each
+    and an unknown language falls back to English.
+
+    Runs of spaces and line breaks count as one character, as the summarizer counts them
+    (it collapses whitespace before its own 80-character check). A text padded with blank
+    lines used to pass this check and then come back from the summarizer as "Text too
+    short to summarize." under the Summary heading."""
+    if len(re.sub(r"\s+", " ", (text or "").strip())) >= min_chars:
         return None
     return TOO_SHORT.get(lang, TOO_SHORT["en"])
 

@@ -131,6 +131,14 @@ class TooShortTests(unittest.TestCase):
         self.assertIsNone(too_short_message("x" * 80, "en", 80))
         self.assertIsNotNone(too_short_message("   " + "x" * 79 + "   ", "en", 80))
 
+    def test_runs_of_whitespace_count_once_as_the_summarizer_counts_them(self):
+        from core.summarizer_hf import prepare_input
+        padded = "word " * 10 + "\n\n\n\n" + " " * 40 + "end"
+        self.assertLess(len(prepare_input(padded)), 80)
+        self.assertGreaterEqual(len(padded.strip()), 80)
+        self.assertIsNotNone(too_short_message(padded, "en", 80))
+        self.assertIsNone(too_short_message("word  " * 20, "en", 80))
+
 
 class NoAnswersTests(unittest.TestCase):
     def test_message_in_the_users_language(self):
