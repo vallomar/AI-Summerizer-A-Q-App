@@ -51,6 +51,18 @@ class GenerateQuestionsTests(unittest.TestCase):
             qs = auto_qa_hf.generate_questions("A long enough text about X and Y. " * 5, "en")
         self.assertEqual(qs, ["What is the topic?", "What are the key points?", "Why is it important?"])
 
+    def test_no_questions_wanted_runs_no_model_and_returns_none(self):
+        with mock.patch.object(auto_qa_hf, "_get_qg") as loader:
+            for n in (0, -1):
+                self.assertEqual(auto_qa_hf.generate_questions("A long enough text about X and Y. " * 5, "en", n), [])
+                self.assertEqual(auto_qa_hf.generate_questions("short", "fr", n), [])
+            loader.assert_not_called()
+
+    def test_the_fallback_gives_no_more_questions_than_asked(self):
+        with mock.patch.object(auto_qa_hf, "_get_qg", return_value=lambda *a, **k: [{"generated_text": ""}]):
+            qs = auto_qa_hf.generate_questions("A long enough text about X and Y. " * 5, "en", 2)
+        self.assertEqual(qs, ["What is the topic?", "What are the key points?"])
+
     def test_long_text_is_truncated_with_the_instruction_kept(self):
         calls = []
 

@@ -16,6 +16,10 @@ def _get_qg():
 
 
 def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
+    # n_questions=0 (or less) asks for none. The model used to run anyway, and then the
+    # fallback below returned three questions to a caller that wanted none.
+    if n_questions < 1:
+        return []
     text = (text or "").strip()
     if len(text) < 80:
         if lang == "fr":
@@ -57,4 +61,5 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
         else:
             final = ["What is the topic?", "What are the key points?", "Why is it important?"]
 
-    return final
+    # The fallback has three questions; a caller that asked for fewer gets only that many.
+    return final[:n_questions]
