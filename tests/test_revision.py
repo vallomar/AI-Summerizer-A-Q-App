@@ -262,3 +262,22 @@ class PunctuationOnlyAnswerTests(unittest.TestCase):
                           "D?": ("--", 0.9), "E?": ("42", 0.5), "F?": ("Paris", 0.4)})
         top = select_qa([(["A?", "B?", "C?", "D?", "E?", "F?"], 0.1)], answer=answer, k=5)
         self.assertEqual([a for _, _, a in top], ["42", "Paris"])
+
+
+class EchoedInstructionTests(unittest.TestCase):
+    def test_the_instruction_written_back_is_not_a_question(self):
+        out = parse_questions(
+            "Generate short revision questions based only on this text. One question per line.\n"
+            "1. What is osmosis?\nOne question per line\n2. Why does water move?")
+        self.assertEqual(out, ["What is osmosis?", "Why does water move?"])
+
+    def test_french_and_arabic_instructions_are_dropped_too(self):
+        fr = parse_questions("Génère des questions de révision courtes basées uniquement sur ce texte.\n"
+                             "Qu'est-ce que l'osmose ?", lang="fr")
+        self.assertEqual(fr, ["Qu'est-ce que l'osmose ?"])
+        ar = parse_questions("اكتب سؤالًا في كل سطر.\nما هي الخلية؟", lang="ar")
+        self.assertEqual(ar, ["ما هي الخلية؟"])
+
+    def test_a_real_question_that_shares_words_with_the_instruction_stays(self):
+        out = parse_questions("What does this text say about revision questions?")
+        self.assertEqual(out, ["What does this text say about revision questions?"])

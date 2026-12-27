@@ -201,6 +201,23 @@ def _unquote(q: str) -> str:
     return core if not any(c in _DOUBLE_QUOTES for c in core) else q
 
 
+# What the question generator is asked, in each language. The model sometimes writes the
+# instruction back ("Generate short revision questions based only on this text."), and that
+# line came out as a revision question: "... One question per line.?".
+INSTRUCTIONS = {
+    "en": "Generate short revision questions based only on this text. One question per line.",
+    "fr": "Génère des questions de révision courtes basées uniquement sur ce texte. Une question par ligne.",
+    "ar": "أنشئ أسئلة مراجعة قصيرة اعتمادًا على هذا النص فقط. اكتب سؤالًا في كل سطر.",
+}
+_INSTRUCTION_KEYS = [question_key(i) for i in INSTRUCTIONS.values()]
+
+
+def _echoes_instruction(q: str) -> bool:
+    """True for a line that is the instruction, or a sentence of it, written back."""
+    key = question_key(q).rstrip(" .")
+    return bool(key) and any(key in i for i in _INSTRUCTION_KEYS)
+
+
 def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """Turn the generator's raw output into a clean, de-duplicated question list.
 
@@ -227,7 +244,7 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
         q = _unquote(q)
         # A heading the generator writes before its list ("Here are some questions:")
         # is not a question; it used to come out as "Here are some questions:?".
-        if len(q) < 6 or q.endswith((":", "：")):
+        if len(q) < 6 or q.endswith((":", "：")) or _echoes_instruction(q):
             continue
         if lang == "ar":
             # An Arabic question ends with "؟"; the generator often writes a Latin "?" (or

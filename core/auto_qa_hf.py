@@ -1,4 +1,4 @@
-from core.revision import parse_questions
+from core.revision import INSTRUCTIONS, parse_questions
 
 MODEL = "google/mt5-base"
 
@@ -28,24 +28,9 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
             return ["ما موضوع النص؟"]
         return ["What is the main topic?"]
 
-    if lang == "fr":
-        prompt = (
-            "Génère des questions de révision courtes basées uniquement sur ce texte. "
-            "Une question par ligne.\n\n"
-            f"TEXTE:\n{text}"
-        )
-    elif lang == "ar":
-        prompt = (
-            "أنشئ أسئلة مراجعة قصيرة اعتمادًا على هذا النص فقط. "
-            "اكتب سؤالًا في كل سطر.\n\n"
-            f"النص:\n{text}"
-        )
-    else:
-        prompt = (
-            "Generate short revision questions based only on this text. "
-            "One question per line.\n\n"
-            f"TEXT:\n{text}"
-        )
+    # The instruction is shared with parse_questions, which drops it if the model writes it back.
+    label = {"fr": "TEXTE", "ar": "النص"}.get(lang, "TEXT")
+    prompt = f"{INSTRUCTIONS.get(lang, INSTRUCTIONS['en'])}\n\n{label}:\n{text}"
 
     # truncation: mT5 is trained on 512-token inputs; a long text used to go in whole, which
     # is slow, can run out of memory, and makes the model ignore the instruction at the top.
