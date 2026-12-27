@@ -254,3 +254,11 @@ class QuotedQuestionsTests(unittest.TestCase):
         self.assertEqual(parse_questions('"What is X?" "Why is Y?"'), ["What is X?", "Why is Y?"])
         self.assertEqual(parse_questions("« Qui est-ce ? » « Où est-ce ? »", lang="fr"),
                          ["Qui est-ce ?", "Où est-ce ?"])
+
+
+class PunctuationOnlyAnswerTests(unittest.TestCase):
+    def test_an_answer_with_no_letter_or_digit_is_skipped(self):
+        answer, _ = fake({"A?": ("..", 0.9), "B?": ("؟؟", 0.9), "C?": ("ـــ", 0.9),
+                          "D?": ("--", 0.9), "E?": ("42", 0.5), "F?": ("Paris", 0.4)})
+        top = select_qa([(["A?", "B?", "C?", "D?", "E?", "F?"], 0.1)], answer=answer, k=5)
+        self.assertEqual([a for _, _, a in top], ["42", "Paris"])

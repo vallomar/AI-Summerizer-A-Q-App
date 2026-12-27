@@ -143,6 +143,10 @@ def select_qa(
             score = _score(res.get("score"))
             if score < min_score or len(ans) < min_answer_len:
                 continue
+            # An answer of only punctuation or marks ("..", "؟؟", "--") passed the length check
+            # and showed up in the notes as the answer to a question; it says nothing.
+            if not any(c.isalnum() for c in _ARABIC_MARKS.sub("", ans)):
+                continue
             # "Paris." and "paris" used to count as two answers, so the notes asked the same
             # thing twice in different words.
             if answer_key(ans) in seen_answers:
