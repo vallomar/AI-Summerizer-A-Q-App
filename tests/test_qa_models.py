@@ -39,6 +39,12 @@ class GenerateQuestionsTests(unittest.TestCase):
             self.assertEqual(auto_qa_hf.generate_questions("short", "ar"), ["ما موضوع النص؟"])
             loader.assert_not_called()
 
+    def test_blank_lines_do_not_make_a_short_text_long(self):
+        padded = "Water boils." + "\n" * 100 + "   " * 50
+        with mock.patch.object(auto_qa_hf, "_get_qg") as loader:
+            self.assertEqual(auto_qa_hf.generate_questions(padded, "en"), ["What is the main topic?"])
+            loader.assert_not_called()
+
     def test_model_output_is_parsed_into_questions(self):
         out = [{"generated_text": "1. What is X?\n2. Why does Y matter?"}]
         with mock.patch.object(auto_qa_hf, "_get_qg", return_value=lambda *a, **k: out):

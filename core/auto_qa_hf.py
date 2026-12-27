@@ -1,3 +1,5 @@
+import re
+
 from core.revision import INSTRUCTIONS, parse_questions
 
 MODEL = "google/mt5-base"
@@ -21,7 +23,10 @@ def generate_questions(text: str, lang: str = "en", n_questions: int = 60):
     if n_questions < 1:
         return []
     text = (text or "").strip()
-    if len(text) < 80:
+    # Runs of spaces and line breaks count once, as too_short_message and the summarizer
+    # count them: a few words padded with blank lines used to reach the model, which then
+    # wrote questions about almost nothing.
+    if len(re.sub(r"\s+", " ", text)) < 80:
         if lang == "fr":
             return ["Quel est le sujet principal ?"]
         if lang == "ar":
