@@ -17,10 +17,9 @@ if dataset_warning:
     print("Warning:", dataset_warning)
 doc_choices = ["-- none --"] + list(doc_map.keys())
 
-def load_doc(choice):
-    if choice == "-- none --":
-        return ""
-    return doc_map.get(choice, "")
+def load_doc(choice, current):
+    # "-- none --" (or nothing picked) keeps the text being worked on; it used to erase it.
+    return doc_map.get(choice, current)
 
 def revision_mode(text, lang):
     text = (text or "").strip()
@@ -119,7 +118,7 @@ with gr.Blocks(theme=gr.themes.Soft(primary_hue="indigo"), css=CSS) as demo:
             load_btn = gr.Button("⬇️ Load Doc", variant="primary")
 
     text = gr.Textbox(label="📝 Text Input", lines=10, placeholder="Paste your text here (English / Français / العربية)...")
-    load_btn.click(load_doc, inputs=choice, outputs=text)
+    load_btn.click(load_doc, inputs=[choice, text], outputs=text)
 
     run_btn = gr.Button("🚀 Generate Revision Notes", variant="primary")
 

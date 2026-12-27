@@ -63,8 +63,13 @@ with col1:
         st.warning(dataset_warning)
     choice = st.selectbox("📚 Dataset Document", doc_choices)
 
+    # With "-- none --" picked, the button used to replace the text being worked on with
+    # nothing; now it keeps the text and says to pick a document first.
     if st.button("Load selected document"):
-        st.session_state["text"] = doc_map.get(choice, "")
+        if choice in doc_map:
+            st.session_state["text"] = doc_map[choice]
+        else:
+            st.info("Pick a document in the list first. / Choisissez d'abord un document. / اختر وثيقة أولًا.")
 
     text = st.text_area("📝 Text Input", height=240, value=st.session_state.get("text", ""))
 
