@@ -89,6 +89,12 @@ class ChoicesTests(unittest.TestCase):
         self.assertEqual(choices, {"1 - Year": "2026", "2 - Ok": "fine"})
         self.assertTrue(all(isinstance(v, str) for v in choices.values()))
 
+    def test_blank_or_multi_line_id_and_title_make_a_one_line_label(self):
+        docs = [{"id": "", "title": "   ", "text": "one"},
+                {"id": " b ", "title": "Cell\nbiology\t notes", "text": "two"},
+                {"id": 0, "title": None, "text": "three"}]
+        self.assertEqual(list(document_choices(docs)), ["1 - Untitled", "b - Cell biology notes", "0 - Untitled"])
+
 
 if __name__ == "__main__":
     unittest.main()

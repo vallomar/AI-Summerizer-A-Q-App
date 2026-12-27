@@ -21,6 +21,10 @@ def load_jsonl_dataset(path: str):
     return docs
 
 
+def _one_line(value) -> str:
+    return " ".join(str(value).split()) if value is not None else ""
+
+
 def document_choices(docs):
     """Map "id - title" to text for the document picker.
 
@@ -34,7 +38,11 @@ def document_choices(docs):
     for i, d in enumerate(docs, start=1):
         if not isinstance(d, dict) or not str(d.get("text") or "").strip():
             continue
-        base = f"{d.get('id', i)} - {d.get('title') or 'Untitled'}"
+        # A blank title ("   ") used to give "3 -    " and a title with a line break split the
+        # label in the picker; spaces and line breaks in the id and title are collapsed.
+        doc_id = _one_line(d.get("id")) or str(i)
+        title = _one_line(d.get("title")) or "Untitled"
+        base = f"{doc_id} - {title}"
         label, n = base, 1
         while label in choices:
             n += 1
