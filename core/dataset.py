@@ -10,14 +10,27 @@ def load_jsonl_dataset(path: str):
     # utf-8-sig drops the byte-order mark that Notepad and some exports put at the
     # start of the file; with plain utf-8 it made line 1 "not valid JSON".
     with open(path, "r", encoding="utf-8-sig") as f:
-        for lineno, line in enumerate(f, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                docs.append(json.loads(line))
-            except json.JSONDecodeError as e:
-                raise DatasetError(f"{path}, line {lineno}: not valid JSON ({e.msg})") from e
+        body = f.read()
+    # A dataset saved as one JSON list ([{...}, {...}], often spread over many lines by an
+    # editor or json.dump(indent=2)) failed at line 1 as "not valid JSON"; read it as a list.
+    # If the whole file is not one list, it is read line by line as before.
+    if body.lstrip().startswith("["):
+        try:
+            data = json.loads(body)
+        except json.JSONDecodeError:
+            data = None
+        if isinstance(data, list):
+            return data
+    # split("\n"), not splitlines(): a JSON string may hold U+2028 or U+0085, which
+    # splitlines() also breaks on, and reading the file line by line never did.
+    for lineno, line in enumerate(body.split("\n"), start=1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            docs.append(json.loads(line))
+        except json.JSONDecodeError as e:
+            raise DatasetError(f"{path}, line {lineno}: not valid JSON ({e.msg})") from e
     return docs
 
 

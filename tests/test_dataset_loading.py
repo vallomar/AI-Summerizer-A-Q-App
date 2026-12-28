@@ -21,6 +21,26 @@ class LoadingTests(unittest.TestCase):
                 load_jsonl_dataset(path)
             self.assertIn("line 3", str(ctx.exception))
 
+    def test_a_json_list_spread_over_lines_loads_its_documents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '[\n  {"id": 1, "title": "Cell", "text": "ok"},\n  {"id": 2, "text": "two"}\n]\n')
+            self.assertEqual([d["id"] for d in load_jsonl_dataset(path)], [1, 2])
+            choices, warning = load_choices(path)
+            self.assertIsNone(warning)
+            self.assertEqual(list(choices), ["1 - Cell", "2 - Untitled"])
+
+    def test_a_broken_json_list_still_names_the_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '[\n  {"id": 1, "text": "ok"},\n')
+            with self.assertRaises(DatasetError) as ctx:
+                load_jsonl_dataset(path)
+            self.assertIn("line 1", str(ctx.exception))
+
+    def test_a_line_separator_inside_a_text_does_not_split_the_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '{"id": 1, "text": "one\u2028two"}\n')
+            self.assertEqual(load_jsonl_dataset(path)[0]["text"], "one\u2028two")
+
     def test_byte_order_mark_is_not_a_json_error(self):
         # Notepad saves "UTF-8" with a BOM; line 1 used to fail as invalid JSON.
         with tempfile.TemporaryDirectory() as tmp:
