@@ -120,6 +120,11 @@ class HelperTests(unittest.TestCase):
         self.assertTrue(format_qa([(0.5, "Why?", "Because")], "de").startswith("Q1: Why?\nA1:"))
 
 
+    def test_format_qa_keeps_each_answer_on_one_line(self):
+        out = format_qa([(0.5, "What  is\nosmosis?", "water moving\n  through a\r\nmembrane")])
+        self.assertEqual(out, "Q1: What is osmosis?\nA1: water moving through a membrane\n(Confidence: 0.50)\n\n")
+
+
 class TooShortTests(unittest.TestCase):
     def test_message_in_the_users_language_below_the_limit(self):
         self.assertEqual(too_short_message("abc", "fr", 80), "Texte trop court. Ajoutez plus de texte.")

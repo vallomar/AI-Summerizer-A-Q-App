@@ -171,10 +171,18 @@ def qa_labels(lang: str) -> tuple[str, str, str]:
     return QA_LABELS.get(lang, QA_LABELS["en"])
 
 
+def _one_line(text: str) -> str:
+    return " ".join(str(text).split())
+
+
 def format_qa(pairs: list[tuple[float, str, str]], lang: str = "en") -> str:
+    """The notes' Q&A block. An answer is a span of the text, so it can hold the text's own line
+    breaks; they used to cut the block in the middle of an answer ("A1: the first\nline"), and the
+    second line read as a line of its own in the TXT and PDF notes. Each question and answer is
+    written on one line."""
     q_mark, a_mark, conf = qa_labels(lang)
     return "".join(
-        f"{q_mark}{i}: {q}\n{a_mark}{i}: {ans}\n({conf}: {score:.2f})\n\n"
+        f"{q_mark}{i}: {_one_line(q)}\n{a_mark}{i}: {_one_line(ans)}\n({conf}: {score:.2f})\n\n"
         for i, (score, q, ans) in enumerate(pairs, start=1)
     )
 
