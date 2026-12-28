@@ -286,3 +286,17 @@ class EchoedInstructionTests(unittest.TestCase):
     def test_a_real_question_that_shares_words_with_the_instruction_stays(self):
         out = parse_questions("What does this text say about revision questions?")
         self.assertEqual(out, ["What does this text say about revision questions?"])
+
+
+class AnswerLinesTests(unittest.TestCase):
+    def test_answer_lines_written_by_the_generator_are_not_questions(self):
+        out = parse_questions("Q1: What is X?\nA1: X is Y\nAnswer: because\n2. Why does Y matter?")
+        self.assertEqual(out, ["What is X?", "Why does Y matter?"])
+        fr = parse_questions("1. Qu'est-ce que X ?\nR1 : X est Y\nRéponse : parce que", lang="fr")
+        self.assertEqual(fr, ["Qu'est-ce que X ?"])
+        ar = parse_questions("1. ما هي الخلية؟\nج1: وحدة الحياة\nالجواب: نعم", lang="ar")
+        self.assertEqual(ar, ["ما هي الخلية؟"])
+
+    def test_a_question_that_starts_with_an_a_word_stays(self):
+        out = parse_questions("Are cells alive?\nAnswering machines: how do they work?")
+        self.assertEqual(out, ["Are cells alive?", "Answering machines: how do they work?"])

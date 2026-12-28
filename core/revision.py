@@ -226,6 +226,14 @@ def _echoes_instruction(q: str) -> bool:
     return bool(key) and any(key in i for i in _INSTRUCTION_KEYS)
 
 
+# The generator sometimes writes question-and-answer pairs ("Q: ... / A: ...", "R1 : ...",
+# "ج: ..."). The answer line came out as a question ("A: Water moving through a membrane?").
+_ANSWER_LINE = re.compile(
+    r"^\s*(?:a|r|answer|réponse|reponse|ج|جواب|الجواب|إجابة|الإجابة|اجابة|الاجابة)\s*\d*\s*[:：]",
+    re.IGNORECASE,
+)
+
+
 def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """Turn the generator's raw output into a clean, de-duplicated question list.
 
@@ -246,6 +254,8 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     parts = (p for line in (generated or "").splitlines()
              for p in re.split(r"(?<=[?؟])[\"”’»›」]*\s+", line))
     for line in parts:
+        if _ANSWER_LINE.match(line):
+            continue
         q = _LIST_MARK.sub("", line).strip()
         # A question wrapped in quotes ("What is X?", « Pourquoi ? », “...”) used to keep them and,
         # ending in a quote rather than "?", got a second "?" after it: '"What is X?"?'.
