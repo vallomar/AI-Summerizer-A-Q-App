@@ -191,8 +191,10 @@ def format_qa(pairs: list[tuple[float, str, str]], lang: str = "en") -> str:
 # "a)" used to stay at the front of the question ("(3) Why does it matter?").
 # "Question 5:" (French and English) and "سؤال 6:" / "السؤال ٦:" used to stay at the front of
 # the question. (\d also matches Arabic-Indic and Persian digits.)
+# "Q:", "Question :", "س:" and "السؤال:" with no number used to stay too ("Q: What is X?").
 _LIST_MARK = re.compile(
-    r"^\s*(?:[-•*]+|(?:q\s*|question\s*|(?:ال)?سؤال\s*)?\d+\s*[.):\-]|\(\s*\d+\s*\)|[a-z]\))\s*",
+    r"^\s*(?:[-•*]+|(?:q\s*|question\s*|(?:ال)?سؤال\s*)?\d+\s*[.):\-]|\(\s*\d+\s*\)|[a-z]\)"
+    r"|(?:q|question|س|(?:ال)?سؤال)\s*[:：])\s*",
     re.IGNORECASE,
 )
 

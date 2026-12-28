@@ -300,3 +300,12 @@ class AnswerLinesTests(unittest.TestCase):
     def test_a_question_that_starts_with_an_a_word_stays(self):
         out = parse_questions("Are cells alive?\nAnswering machines: how do they work?")
         self.assertEqual(out, ["Are cells alive?", "Answering machines: how do they work?"])
+
+    def test_an_unnumbered_question_label_is_dropped(self):
+        out = parse_questions("Q: What is osmosis?\nQuestion: Why does water move?")
+        self.assertEqual(out, ["What is osmosis?", "Why does water move?"])
+        self.assertEqual(parse_questions("Question : Pourquoi l'eau bouge ?", lang="fr"), ["Pourquoi l'eau bouge ?"])
+        self.assertEqual(parse_questions("س: ما هي الخلية؟\nالسؤال: لماذا تنقسم الخلية؟", lang="ar"),
+                         ["ما هي الخلية؟", "لماذا تنقسم الخلية؟"])
+        # a question about the letter Q keeps its words
+        self.assertEqual(parse_questions("Quel est le rôle de Q ?", lang="fr"), ["Quel est le rôle de Q ?"])
