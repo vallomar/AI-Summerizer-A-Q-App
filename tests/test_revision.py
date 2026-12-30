@@ -309,3 +309,13 @@ class AnswerLinesTests(unittest.TestCase):
                          ["ما هي الخلية؟", "لماذا تنقسم الخلية؟"])
         # a question about the letter Q keeps its words
         self.assertEqual(parse_questions("Quel est le rôle de Q ?", lang="fr"), ["Quel est le rôle de Q ?"])
+
+    def test_markdown_bold_or_italic_around_a_question_is_dropped(self):
+        self.assertEqual(parse_questions("**What is osmosis?**"), ["What is osmosis?"])
+        self.assertEqual(parse_questions("1. **Why does it matter?**"), ["Why does it matter?"])
+        self.assertEqual(parse_questions("- *What is a membrane?*"), ["What is a membrane?"])
+        self.assertEqual(parse_questions("__Pourquoi est-ce important ?__", "fr"), ["Pourquoi est-ce important ?"])
+        self.assertEqual(parse_questions("**ما هي الخلية؟**", "ar"), ["ما هي الخلية؟"])
+
+    def test_underscores_inside_a_question_stay(self):
+        self.assertEqual(parse_questions("What does __init__ do?"), ["What does __init__ do?"])

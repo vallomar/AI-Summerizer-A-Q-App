@@ -199,6 +199,17 @@ _LIST_MARK = re.compile(
 )
 
 
+# Markdown bold or italic around the whole question ("**What is osmosis?**", "_Pourquoi ?_").
+# The leading "**" was taken for a list bullet and the trailing one stayed, so the question
+# came out as "What is osmosis?**?".
+_EMPHASIS = re.compile(r"^(\*{1,3}|_{1,3})(.+?)\1$")
+
+
+def _unemphasize(q: str) -> str:
+    m = _EMPHASIS.match(q.strip())
+    return m.group(2).strip() if m else q
+
+
 _DOUBLE_QUOTES = "\"“”„«»‹›「」"
 _QUOTE_EDGES = _DOUBLE_QUOTES + "'‘’ \t\u00a0\u202f"
 
@@ -258,7 +269,7 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     for line in parts:
         if _ANSWER_LINE.match(line):
             continue
-        q = _LIST_MARK.sub("", line).strip()
+        q = _unemphasize(_LIST_MARK.sub("", _unemphasize(line)).strip())
         # A question wrapped in quotes ("What is X?", « Pourquoi ? », “...”) used to keep them and,
         # ending in a quote rather than "?", got a second "?" after it: '"What is X?"?'.
         q = _unquote(q)
