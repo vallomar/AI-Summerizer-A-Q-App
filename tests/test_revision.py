@@ -101,6 +101,15 @@ class SameAnswerTests(unittest.TestCase):
 
 
 class HelperTests(unittest.TestCase):
+    def test_straight_and_curly_apostrophes_make_the_same_question_and_answer(self):
+        self.assertEqual(question_key("Qu'est-ce que l'osmose ?"), question_key("Qu’est-ce que l’osmose ?"))
+        answer, asked = fake({"Qu'est-ce que l'osmose ?": ("l'eau", 0.9), "Qu’est-ce que l’osmose ?": ("l’eau", 0.9),
+                              "D’où vient l’eau ?": ("l’eau", 0.8)})
+        out = select_qa([(["Qu'est-ce que l'osmose ?", "Qu’est-ce que l’osmose ?", "D’où vient l’eau ?"], 0.1)],
+                        answer=answer, k=3)
+        self.assertEqual(asked, ["Qu'est-ce que l'osmose ?", "D’où vient l’eau ?"])
+        self.assertEqual(len(out), 1)
+
     def test_question_key_ignores_case_spaces_and_question_mark(self):
         self.assertEqual(question_key("  What  is it ? "), question_key("what is it"))
         self.assertEqual(question_key("ما موضوع النص؟"), question_key("ما موضوع النص"))

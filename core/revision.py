@@ -81,11 +81,20 @@ def no_answers_message(lang: str) -> str:
 # as two answers (and two questions) though they are one word.
 _ARABIC_MARKS = re.compile(r"[\u064B-\u065F\u0670\u0640]")
 
+# The generator and the QA model mix the straight apostrophe with the curly one (and its
+# look-alikes), so "Qu'est-ce que l'osmose ?" and "Qu’est-ce que l’osmose ?" were asked twice,
+# and "l'eau" and "l’eau" counted as two answers.
+_APOSTROPHES = str.maketrans({c: "'" for c in "’‘ʼ`´′"})
+
+
+def _fold(text: str) -> str:
+    return re.sub(r"\s+", " ", _ARABIC_MARKS.sub("", text.translate(_APOSTROPHES))).strip().casefold()
+
 
 def question_key(question: str) -> str:
-    """Case, spacing, Arabic vowel marks and the final ? / ؟ do not make a question different."""
-    q = re.sub(r"\s+", " ", _ARABIC_MARKS.sub("", question)).strip().casefold()
-    return q.rstrip(" ?؟")
+    """Case, spacing, the kind of apostrophe, Arabic vowel marks and the final ? / ؟ do not make a
+    question different."""
+    return _fold(question).rstrip(" ?؟")
 
 
 def _score(value) -> float:
@@ -102,8 +111,7 @@ def _score(value) -> float:
 def answer_key(answer: str) -> str:
     """Case, spacing, Arabic vowel marks and final punctuation do not make an answer
     different: "Paris." and "paris" are the same answer, and so are "مُحَمَّد" and "محمد"."""
-    a = re.sub(r"\s+", " ", _ARABIC_MARKS.sub("", answer)).strip().casefold()
-    return a.rstrip(" .,;:!?؟،؛")
+    return _fold(answer).rstrip(" .,;:!?؟،؛")
 
 
 def select_qa(
