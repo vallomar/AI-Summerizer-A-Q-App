@@ -13,14 +13,18 @@ def load_jsonl_dataset(path: str):
         body = f.read()
     # A dataset saved as one JSON list ([{...}, {...}], often spread over many lines by an
     # editor or json.dump(indent=2)) failed at line 1 as "not valid JSON"; read it as a list.
-    # If the whole file is not one list, it is read line by line as before.
-    if body.lstrip().startswith("["):
+    # One document saved on its own and spread over lines ({\n  "id": ..., "text": ...\n})
+    # failed the same way; it is a dataset of that one document. If the whole file is not one
+    # JSON value (a JSON Lines file with several records), it is read line by line as before.
+    if body.lstrip().startswith(("[", "{")):
         try:
             data = json.loads(body)
         except json.JSONDecodeError:
             data = None
         if isinstance(data, list):
             return data
+        if isinstance(data, dict):
+            return [data]
     # split("\n"), not splitlines(): a JSON string may hold U+2028 or U+0085, which
     # splitlines() also breaks on, and reading the file line by line never did.
     for lineno, line in enumerate(body.split("\n"), start=1):

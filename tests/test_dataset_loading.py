@@ -29,6 +29,20 @@ class LoadingTests(unittest.TestCase):
             self.assertIsNone(warning)
             self.assertEqual(list(choices), ["1 - Cell", "2 - Untitled"])
 
+    def test_one_document_spread_over_lines_loads_as_one_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '{\n  "id": "d1",\n  "title": "Osmose",\n  "text": "L\'eau traverse la membrane."\n}\n')
+            self.assertEqual(load_jsonl_dataset(path),
+                             [{"id": "d1", "title": "Osmose", "text": "L'eau traverse la membrane."}])
+            choices, warning = load_choices(path)
+            self.assertIsNone(warning)
+            self.assertEqual(list(choices), ["d1 - Osmose"])
+
+    def test_json_lines_with_several_records_still_load_line_by_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '{"id": 1, "text": "a"}\n{"id": 2, "text": "b"}\n')
+            self.assertEqual([d["id"] for d in load_jsonl_dataset(path)], [1, 2])
+
     def test_a_broken_json_list_still_names_the_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(tmp, '[\n  {"id": 1, "text": "ok"},\n')
