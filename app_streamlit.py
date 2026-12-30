@@ -3,8 +3,11 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
+import os
+
 from core.utils import resolve_lang
-from core.revision import generic_questions, no_answers_message, qa_labels, select_qa, too_short_message
+from core.exporter import make_txt, new_export_dir, save_pdf
+from core.revision import format_qa, generic_questions, no_answers_message, qa_labels, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
 MIN_Q = 3
@@ -83,19 +86,40 @@ with col2:
     # heading and followed by "Could not extract strong answers". Say it once.
     short = too_short_message(text, lang, 80) if run else None
     if short:
+        st.session_state.pop("notes", None)
         st.warning(short)
     elif run:
         summary, qa_pairs = run_revision(text, lang)
+        # Kept in the session: a download button reruns the script with run=False, which
+        # used to clear the summary and the answers from the page.
+        st.session_state["notes"] = {"summary": summary, "pairs": qa_pairs, "lang": lang}
+
+    notes = st.session_state.get("notes") if not short else None
+    if notes:
+        summary, qa_pairs, notes_lang = notes["summary"], notes["pairs"], notes["lang"]
 
         st.markdown('<div class="card"><h3>✅ Summary / Résumé / الملخص</h3></div>', unsafe_allow_html=True)
         st.write(summary)
 
         st.markdown('<div class="card"><h3>✅ Q&A / Questions-Réponses / أسئلة وأجوبة</h3></div>', unsafe_allow_html=True)
         if isinstance(qa_pairs, list) and qa_pairs:
-            q_mark, _, conf = qa_labels(lang)
+            q_mark, _, conf = qa_labels(notes_lang)
             for i, (score, q, ans) in enumerate(qa_pairs, start=1):
                 with st.expander(f"{q_mark}{i}: {q}"):
                     st.write(ans)
                     st.caption(f"{conf}: {score:.2f}")
         else:
-            st.warning(no_answers_message(lang))
+            st.warning(no_answers_message(notes_lang))
+
+        # The same TXT and PDF notes as the Gradio app; only Gradio could export them before.
+        qa_text = format_qa(qa_pairs, notes_lang) if qa_pairs else no_answers_message(notes_lang)
+        notes_txt = make_txt(summary, qa_text, notes_lang)
+        st.download_button("⬇️ Download TXT", data=notes_txt.encode("utf-8"),
+                           file_name="revision_notes.txt", mime="text/plain")
+        pdf_path = save_pdf(notes_txt, os.path.join(new_export_dir(), "revision_notes.pdf"))
+        if pdf_path:
+            with open(pdf_path, "rb") as f:
+                st.download_button("⬇️ Download PDF", data=f.read(),
+                                   file_name="revision_notes.pdf", mime="application/pdf")
+        else:
+            st.caption("PDF not available for this text (Arabic, or reportlab not installed); use the TXT.")

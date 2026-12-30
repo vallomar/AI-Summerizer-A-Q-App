@@ -21,7 +21,7 @@
 - **Summary** of an article or a lesson in a few lines.
 - **Revision questions with answers.** Each answer is a passage taken from your text, not invented, and comes with a confidence score.
 - **Three languages.** The app reads the language from the text, or you choose it.
-- **Export** to TXT, and to PDF for English and French (Gradio app).
+- **Export** to TXT, and to PDF for English and French, in both apps.
 - **Private.** After the models are downloaded, your text is processed on your computer.
 - **Ten sample documents** about machine learning, to try it right away.
 
@@ -48,7 +48,7 @@ Then load a sample document or paste your own text, and press **Generate**. The 
 |---|---|---|
 | Run | `streamlit run app_streamlit.py` | `python app_gradio.py` |
 | Shortest text | 80 characters | 200 characters |
-| Download the notes | No | TXT and PDF |
+| Download the notes | TXT and PDF | TXT and PDF |
 | Public link | No | Yes, created at startup |
 
 > [!WARNING]
@@ -104,7 +104,7 @@ Only `text` is required. Save the file as UTF-8 and restart the app. A file hold
 ## Project layout
 
 ```text
-app_streamlit.py     Streamlit interface
+app_streamlit.py     Streamlit interface, with export
 app_gradio.py        Gradio interface, with export
 core/
   summarizer_hf.py   summary
