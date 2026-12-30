@@ -129,6 +129,19 @@ class ChoicesTests(unittest.TestCase):
                 {"id": 0, "title": None, "text": "three"}]
         self.assertEqual(list(document_choices(docs)), ["1 - Untitled", "b - Cell biology notes", "0 - Untitled"])
 
+    def test_a_long_title_is_cut_on_a_word_in_the_label(self):
+        title = "The movement of water through a semi-permeable membrane from a weak solution to a strong one"
+        (label,) = document_choices([{"id": "d1", "title": title, "text": "x"}])
+        self.assertTrue(label.startswith("d1 - The movement of water"))
+        self.assertTrue(label.endswith("…"))
+        self.assertLessEqual(len(label) - len("d1 - "), 60)
+        self.assertFalse(label[:-1].endswith(" "))
+        # a title that fits is left alone, and two long titles cut the same still get their own label
+        self.assertEqual(list(document_choices([{"id": 1, "title": "Osmosis", "text": "x"}])), ["1 - Osmosis"])
+        twins = document_choices([{"id": "d", "title": title + " A", "text": "a"},
+                                  {"id": "d", "title": title + " B", "text": "b"}])
+        self.assertEqual(list(twins.values()), ["a", "b"])
+
 
 if __name__ == "__main__":
     unittest.main()

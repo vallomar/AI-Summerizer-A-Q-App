@@ -42,6 +42,21 @@ def _one_line(value) -> str:
     return " ".join(str(value).split()) if value is not None else ""
 
 
+# Longer titles are cut in the picker: a title of a whole sentence or a pasted first paragraph
+# made a label wider than the dropdown, and the id at its start was all that showed.
+TITLE_MAX = 60
+
+
+def _short_title(title: str) -> str:
+    if len(title) <= TITLE_MAX:
+        return title
+    cut = title[:TITLE_MAX - 1]
+    # End on a whole word when there is one to end on.
+    if " " in cut[TITLE_MAX // 2:]:
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ,;:.-–—") + "…"
+
+
 def document_choices(docs):
     """Map "id - title" to text for the document picker.
 
@@ -58,7 +73,7 @@ def document_choices(docs):
         # A blank title ("   ") used to give "3 -    " and a title with a line break split the
         # label in the picker; spaces and line breaks in the id and title are collapsed.
         doc_id = _one_line(d.get("id")) or str(i)
-        title = _one_line(d.get("title")) or "Untitled"
+        title = _short_title(_one_line(d.get("title")) or "Untitled")
         base = f"{doc_id} - {title}"
         label, n = base, 1
         while label in choices:
