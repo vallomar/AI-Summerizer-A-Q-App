@@ -285,6 +285,10 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
         # is not a question; it used to come out as "Here are some questions:?".
         if len(q) < 6 or q.endswith((":", "：")) or _echoes_instruction(q):
             continue
+        # A question the generator ended with a full stop, a comma or an exclamation mark
+        # ("What is osmosis.") used to keep it and get "?" after it: "What is osmosis.?".
+        # The mark is replaced by the question mark. An ellipsis is a mark too.
+        q = re.sub(r"(?:\s*[.!,;…،؛])+$", "", q) if not q.endswith(("?", "؟")) else q
         if lang == "ar":
             # An Arabic question ends with "؟"; the generator often writes a Latin "?" (or
             # " ?"), which looked out of place next to the questions that got "؟" added.

@@ -235,6 +235,17 @@ class SeveralQuestionsOnOneLineTests(unittest.TestCase):
         self.assertEqual(out, ["Quel est le sujet ?", "Pourquoi est-ce important ?"])
 
 
+class EndingMarkTests(unittest.TestCase):
+    def test_a_full_stop_or_exclamation_mark_at_the_end_becomes_the_question_mark(self):
+        self.assertEqual(parse_questions("What is osmosis.\nWhy does it matter!"),
+                         ["What is osmosis?", "Why does it matter?"])
+        self.assertEqual(parse_questions("What is osmosis..."), ["What is osmosis?"])
+        self.assertEqual(parse_questions("ما هو التناضح.\nلماذا يحدث،", lang="ar"), ["ما هو التناضح؟", "لماذا يحدث؟"])
+
+    def test_a_full_stop_inside_the_question_stays(self):
+        self.assertEqual(parse_questions("What did Dr. Smith find in 2.5 hours."), ["What did Dr. Smith find in 2.5 hours?"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
