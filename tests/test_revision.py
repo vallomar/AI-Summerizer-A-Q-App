@@ -242,6 +242,13 @@ class EndingMarkTests(unittest.TestCase):
         self.assertEqual(parse_questions("What is osmosis..."), ["What is osmosis?"])
         self.assertEqual(parse_questions("ما هو التناضح.\nلماذا يحدث،", lang="ar"), ["ما هو التناضح؟", "لماذا يحدث؟"])
 
+    def test_several_marks_at_the_end_are_one_question_mark(self):
+        self.assertEqual(parse_questions("What is osmosis??\nWhy does it matter?!\nWhat is osmosis?"),
+                         ["What is osmosis?", "Why does it matter?"])
+        self.assertEqual(parse_questions("Pourquoi l'eau bout-elle ??", lang="fr"), ["Pourquoi l'eau bout-elle ?"])
+        self.assertEqual(parse_questions("لماذا يحدث التناضح؟؟\nما هو التناضح?؟", lang="ar"),
+                         ["لماذا يحدث التناضح؟", "ما هو التناضح؟"])
+
     def test_a_full_stop_inside_the_question_stays(self):
         self.assertEqual(parse_questions("What did Dr. Smith find in 2.5 hours."), ["What did Dr. Smith find in 2.5 hours?"])
 

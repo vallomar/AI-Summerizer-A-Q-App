@@ -289,6 +289,9 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
         # ("What is osmosis.") used to keep it and get "?" after it: "What is osmosis.?".
         # The mark is replaced by the question mark. An ellipsis is a mark too.
         q = re.sub(r"(?:\s*[.!,;…،؛])+$", "", q) if not q.endswith(("?", "؟")) else q
+        # Several marks at the end ("What is osmosis??", "Pourquoi ?!", "لماذا؟؟") are one question
+        # mark; they used to stay, and "What is X??" and "What is X?" were two questions.
+        q = re.sub(r"([?؟])[?؟!]+$", r"\1", q)
         if lang == "ar":
             # An Arabic question ends with "؟"; the generator often writes a Latin "?" (or
             # " ?"), which looked out of place next to the questions that got "؟" added.
