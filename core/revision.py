@@ -257,6 +257,13 @@ _ANSWER_LINE = re.compile(
 )
 
 
+# Markdown the generator sometimes writes: a heading ("## Questions"), a quote (">") or a
+# numbered "#1". A heading that is not a question used to come out as one ("Questions?"),
+# and "> " or "#1 " stayed at the front of the question.
+_MD_HEADING = re.compile(r"^\s*#{1,6}\s")
+_MD_MARK = re.compile(r"^\s*(?:>+|#{1,6}\s*\d*[.):]?)\s*")
+
+
 def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     """Turn the generator's raw output into a clean, de-duplicated question list.
 
@@ -277,6 +284,9 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     parts = (p for line in (generated or "").splitlines()
              for p in re.split(r"(?<=[?؟])[\"”’»›」]*\s+", line))
     for line in parts:
+        if _MD_HEADING.match(line) and not line.rstrip().endswith(("?", "؟")):
+            continue
+        line = _MD_MARK.sub("", line)
         if _ANSWER_LINE.match(line):
             continue
         q = _unemphasize(_LIST_MARK.sub("", _unemphasize(line)).strip())

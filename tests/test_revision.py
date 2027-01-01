@@ -215,6 +215,14 @@ class ParseQuestionsTests(unittest.TestCase):
         self.assertEqual(parse_questions("I.e. what does it mean?"), ["I.e. what does it mean?"])
         self.assertEqual(parse_questions("Is it true?"), ["Is it true?"])
 
+    def test_markdown_headings_and_quote_marks(self):
+        raw = "## Questions\n> What is AI?\n#1 Why does it matter?\n### 2. Who made it?\n# Revision"
+        self.assertEqual(parse_questions(raw), ["What is AI?", "Why does it matter?", "Who made it?"])
+        self.assertEqual(parse_questions("## أسئلة المراجعة\n> ما هو الذكاء الاصطناعي", lang="ar"),
+                         ["ما هو الذكاء الاصطناعي؟"])
+        # A "#" inside the question stays.
+        self.assertEqual(parse_questions("What does C# mean?"), ["What does C# mean?"])
+
     def test_n_below_one_returns_no_questions(self):
         raw = "What is AI?\nWhy does it matter?"
         self.assertEqual(parse_questions(raw, n=0), [])
