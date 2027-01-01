@@ -281,8 +281,11 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
     # ("What is X? Why does Y matter? 3. How?"); that used to come out as one long question.
     # Split after each ? or ؟ that is followed by more text.
     # A closing quote right after the "?" belongs to that question ('"What is X?" "Why?"').
+    # The generator also runs questions together with no space ("Quelle est la cause ?Quel est
+    # l'effet ?", "ما السبب؟ما النتيجة؟"); a capital or Arabic letter right after the mark starts
+    # the next one. A lowercase letter does not ("?x" in SPARQL stays one question).
     parts = (p for line in (generated or "").splitlines()
-             for p in re.split(r"(?<=[?؟])[\"”’»›」]*\s+", line))
+             for p in re.split(r"(?<=[?؟])[\"”’»›」]*\s+|(?<=[?؟])(?=[A-ZÀ-ÖØ-Þ\u0621-\u064A])", line))
     for line in parts:
         if _MD_HEADING.match(line) and not line.rstrip().endswith(("?", "؟")):
             continue

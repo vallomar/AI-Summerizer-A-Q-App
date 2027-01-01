@@ -247,6 +247,12 @@ class SeveralQuestionsOnOneLineTests(unittest.TestCase):
     def test_a_question_mark_inside_a_word_does_not_split(self):
         self.assertEqual(parse_questions("What does ?x mean in SPARQL"), ["What does ?x mean in SPARQL?"])
 
+    def test_questions_run_together_without_a_space_are_split(self):
+        self.assertEqual(parse_questions("Quelle est la cause ?Quel est l'effet ?", lang="fr"),
+                         ["Quelle est la cause ?", "Quel est l'effet ?"])
+        self.assertEqual(parse_questions("What is X?Why does it matter?"), ["What is X?", "Why does it matter?"])
+        self.assertEqual(parse_questions("ما السبب؟ما النتيجة؟", lang="ar"), ["ما السبب؟", "ما النتيجة؟"])
+
     def test_french_spacing_before_the_question_mark_still_splits(self):
         out = parse_questions("Quel est le sujet ? Pourquoi est-ce important ?", lang="fr")
         self.assertEqual(out, ["Quel est le sujet ?", "Pourquoi est-ce important ?"])
