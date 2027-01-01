@@ -206,6 +206,15 @@ class ParseQuestionsTests(unittest.TestCase):
         # A question that merely starts with a word is left alone.
         self.assertEqual(parse_questions("Are machines able to learn?"), ["Are machines able to learn?"])
 
+    def test_strips_roman_numeral_markers(self):
+        raw = "I. What is AI?\nII) Why does it matter?\niv. Who made it?\nIX. When was it made?"
+        self.assertEqual(parse_questions(raw), [
+            "What is AI?", "Why does it matter?", "Who made it?", "When was it made?",
+        ])
+        # Without a space after the mark it is a word, not a number.
+        self.assertEqual(parse_questions("I.e. what does it mean?"), ["I.e. what does it mean?"])
+        self.assertEqual(parse_questions("Is it true?"), ["Is it true?"])
+
     def test_n_below_one_returns_no_questions(self):
         raw = "What is AI?\nWhy does it matter?"
         self.assertEqual(parse_questions(raw, n=0), [])

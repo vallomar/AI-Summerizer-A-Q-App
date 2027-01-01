@@ -200,9 +200,11 @@ def format_qa(pairs: list[tuple[float, str, str]], lang: str = "en") -> str:
 # "Question 5:" (French and English) and "سؤال 6:" / "السؤال ٦:" used to stay at the front of
 # the question. (\d also matches Arabic-Indic and Persian digits.)
 # "Q:", "Question :", "س:" and "السؤال:" with no number used to stay too ("Q: What is X?").
+# Roman numerals ("I.", "II)", "iv.") number a list too; they used to stay at the front
+# ("II. Why does it matter?"). They need a space after the mark, so "I.e." is left alone.
 _LIST_MARK = re.compile(
     r"^\s*(?:[-•*]+|(?:q\s*|question\s*|(?:ال)?سؤال\s*)?\d+\s*[.):\-]|\(\s*\d+\s*\)|[a-z]\)"
-    r"|(?:q|question|س|(?:ال)?سؤال)\s*[:：])\s*",
+    r"|(?:q|question|س|(?:ال)?سؤال)\s*[:：]|(?:x{0,3}(?:ix|iv|v?i{0,3}))(?<=[ivx])[.)](?=\s))\s*",
     re.IGNORECASE,
 )
 
