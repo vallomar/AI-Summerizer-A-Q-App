@@ -38,6 +38,18 @@ class LoadingTests(unittest.TestCase):
             self.assertIsNone(warning)
             self.assertEqual(list(choices), ["d1 - Osmose"])
 
+    def test_a_list_wrapped_in_an_object_loads_its_documents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, '{"version": "1.0", "data": [\n  {"id": 1, "title": "Cell", "text": "ok"},\n'
+                              '  {"id": 2, "text": "two"}\n]}\n')
+            self.assertEqual([d["id"] for d in load_jsonl_dataset(path)], [1, 2])
+            choices, warning = load_choices(path)
+            self.assertIsNone(warning)
+            self.assertEqual(list(choices), ["1 - Cell", "2 - Untitled"])
+            # a document that holds a list of its own (tags) is still one document
+            path = write(tmp, '{"id": "d1", "tags": ["bio", "cell"], "text": "ok"}')
+            self.assertEqual(len(load_jsonl_dataset(path)), 1)
+
     def test_json_lines_with_several_records_still_load_line_by_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(tmp, '{"id": 1, "text": "a"}\n{"id": 2, "text": "b"}\n')

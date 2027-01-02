@@ -24,6 +24,12 @@ def load_jsonl_dataset(path: str):
         if isinstance(data, list):
             return data
         if isinstance(data, dict):
+            # Exports often wrap the list in an object ({"data": [...]}, {"documents": [...]}),
+            # which was taken for one document with no "text" and gave an empty picker. An
+            # object without a "text" whose only list holds the records is read as that list.
+            lists = [v for v in data.values() if isinstance(v, list)]
+            if "text" not in data and len(lists) == 1 and any(isinstance(r, dict) for r in lists[0]):
+                return lists[0]
             return [data]
     # split("\n"), not splitlines(): a JSON string may hold U+2028 or U+0085, which
     # splitlines() also breaks on, and reading the file line by line never did.

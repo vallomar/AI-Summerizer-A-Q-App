@@ -92,7 +92,7 @@ Add one JSON object per line to `datasets/my_dataset.jsonl`:
 {"id": "doc_011", "title": "My lesson", "source": "Class notes", "text": "The full text goes here..."}
 ```
 
-Only `text` is required. Save the file as UTF-8 and restart the app. A file holding one JSON list of these objects (`[{...}, {...}]`, as `json.dump` writes it) works too. So does a file holding a single document spread over several lines.
+Only `text` is required. Save the file as UTF-8 and restart the app. A file holding one JSON list of these objects (`[{...}, {...}]`, as `json.dump` writes it) works too. So does a file holding a single document spread over several lines, or an object that holds the list under one name (`{"data": [{...}, {...}]}`).
 
 ## Limits
 
