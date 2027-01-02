@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.exporter import make_txt, new_export_dir, pdf_supported, pdf_text, save_pdf, save_txt, wrap_lines
+from core.exporter import make_txt, new_export_dir, pdf_bytes, pdf_supported, pdf_text, save_pdf, save_txt, wrap_lines
 
 
 class ExporterTests(unittest.TestCase):
@@ -82,6 +82,15 @@ class ExporterTests(unittest.TestCase):
         # Western European letters Helvetica has, and signs reportlab draws from Symbol, stay.
         self.assertEqual(pdf_text("Éléonore œuvre ß → ≈ ½"), "Éléonore œuvre ß → ≈ ½")
         self.assertEqual(pdf_text("水"), "水", "no base letter: left as it is")
+
+    def test_pdf_bytes_leaves_no_folder_behind(self):
+        before = set(Path(tempfile.gettempdir()).glob("revision-notes-*"))
+        data = pdf_bytes("Notes de révision\n\nQ1: Pourquoi ?")
+        if data is None:
+            self.skipTest("reportlab not installed")
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertEqual(set(Path(tempfile.gettempdir()).glob("revision-notes-*")), before)
+        self.assertIsNone(pdf_bytes("مرحبا بالعالم"), "no PDF for Arabic text")
 
     def test_each_export_gets_a_new_empty_folder(self):
         a, b = new_export_dir(), new_export_dir()

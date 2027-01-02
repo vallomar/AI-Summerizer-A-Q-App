@@ -152,3 +152,13 @@ def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
 
     c.save()
     return str(out_path)
+
+
+def pdf_bytes(text: str) -> bytes | None:
+    """The PDF notes as bytes, for a download button, or None when there is no PDF (Arabic
+    text, or reportlab missing). The Streamlit app reruns its script on every click and used to
+    save the PDF into a new temporary folder each time, leaving a folder behind per click; the
+    file here is written in a temporary folder that is removed as soon as it has been read."""
+    with tempfile.TemporaryDirectory(prefix="revision-notes-") as folder:
+        path = save_pdf(text, str(Path(folder) / "revision_notes.pdf"))
+        return Path(path).read_bytes() if path else None

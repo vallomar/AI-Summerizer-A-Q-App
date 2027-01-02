@@ -3,10 +3,9 @@ from core.dataset import load_choices
 from core.summarizer_hf import summarize_text
 from core.auto_qa_hf import generate_questions
 from core.qa_hf import answer_question_with_score
-import os
 
 from core.utils import resolve_lang
-from core.exporter import make_txt, new_export_dir, save_pdf
+from core.exporter import make_txt, pdf_bytes
 from core.revision import format_qa, generic_questions, no_answers_message, qa_labels, select_qa, too_short_message
 
 DATASET_PATH = "datasets/my_dataset.jsonl"
@@ -116,10 +115,9 @@ with col2:
         notes_txt = make_txt(summary, qa_text, notes_lang)
         st.download_button("⬇️ Download TXT", data=notes_txt.encode("utf-8"),
                            file_name="revision_notes.txt", mime="text/plain")
-        pdf_path = save_pdf(notes_txt, os.path.join(new_export_dir(), "revision_notes.pdf"))
-        if pdf_path:
-            with open(pdf_path, "rb") as f:
-                st.download_button("⬇️ Download PDF", data=f.read(),
-                                   file_name="revision_notes.pdf", mime="application/pdf")
+        pdf = pdf_bytes(notes_txt)
+        if pdf:
+            st.download_button("⬇️ Download PDF", data=pdf,
+                               file_name="revision_notes.pdf", mime="application/pdf")
         else:
             st.caption("PDF not available for this text (Arabic, or reportlab not installed); use the TXT.")
