@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import tempfile
 import textwrap
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -79,6 +80,36 @@ def pdf_supported(text: str) -> bool:
     return not _ARABIC.search(text or "")
 
 
+# Letters with a stroke have no accent for NFKD to take off, so they are named here.
+_STROKED = str.maketrans({"Ł": "L", "ł": "l", "Đ": "D", "đ": "d", "Ħ": "H", "ħ": "h", "ı": "i", "Ŧ": "T", "ŧ": "t"})
+
+
+def _pdf_char(c: str) -> str:
+    """A character Helvetica can draw, when c is a Latin letter outside its set.
+
+    Helvetica holds the Western European letters (é, ç, œ, ß...) but not ą, ł, ș, ğ or ő, which
+    came out of the PDF as black boxes: "Kraków, Łódź" lost most of its letters. Those are drawn as
+    their base letter (ą -> a, ł -> l), so Łódź is Lódz. Anything else is left as it is; reportlab already draws
+    arrows, maths signs and Greek letters from its Symbol font."""
+    try:
+        c.encode("cp1252")
+        return c
+    except UnicodeEncodeError:
+        pass
+    base = "".join(ch for ch in unicodedata.normalize("NFKD", c.translate(_STROKED))
+                   if not unicodedata.combining(ch))
+    try:
+        base.encode("cp1252")
+        return base if base.isalpha() else c
+    except UnicodeEncodeError:
+        return c
+
+
+def pdf_text(line: str) -> str:
+    """The line with Latin letters outside Helvetica's set replaced by their base letter."""
+    return "".join(_pdf_char(c) for c in line)
+
+
 def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
     """
     Optional PDF export.
@@ -116,7 +147,7 @@ def save_pdf(text: str, filename: str = "revision_notes.pdf") -> str:
             c.setFont("Helvetica", 11)
             y = height - 2 * cm
 
-        c.drawString(x, y, line)
+        c.drawString(x, y, pdf_text(line))
         y -= line_height
 
     c.save()

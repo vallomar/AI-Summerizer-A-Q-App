@@ -99,6 +99,7 @@ Only `text` is required. Save the file as UTF-8 and restart the app. A file hold
 - **Long texts:** the summary and the questions use about the first 512 tokens, roughly a page. Answers are searched in the whole text.
 - **Questions:** `mt5-base` is a general model that was not trained to write questions, so the app often falls back to general ones. A model fine-tuned for this task is the most useful next improvement.
 - **Arabic PDF:** not available, because the PDF font has no Arabic letters. Use the TXT export.
+- **Other Latin letters in the PDF:** letters outside the PDF font's Western European set (ą, ł, ș, ğ, ő) are written as their base letter (a, l, s, g, o). The TXT export keeps them as they are.
 - **Accuracy:** the confidence score is the model's own estimate. Check important facts against the text.
 
 ## Project layout
