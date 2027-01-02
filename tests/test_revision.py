@@ -369,3 +369,16 @@ class AnswerLinesTests(unittest.TestCase):
 
     def test_underscores_inside_a_question_stay(self):
         self.assertEqual(parse_questions("What does __init__ do?"), ["What does __init__ do?"])
+
+
+class FrenchQuestionMarkTests(unittest.TestCase):
+    def test_a_french_question_gets_a_space_before_its_question_mark(self):
+        out = parse_questions("Quelle est la cause?\nPourquoi l'eau bout\nQuel est l'effet ?", lang="fr")
+        self.assertEqual(out, ["Quelle est la cause ?", "Pourquoi l'eau bout ?", "Quel est l'effet ?"])
+        self.assertEqual(parse_questions("Qu'est-ce que X\u00a0?", lang="fr"), ["Qu'est-ce que X ?"])
+        self.assertEqual(parse_questions("Quelle est la cause? Quelle est la cause ?", lang="fr"),
+                         ["Quelle est la cause ?"], "with or without the space it is one question")
+
+    def test_english_questions_keep_no_space(self):
+        self.assertEqual(parse_questions("What is X?\nWhy does it matter", lang="en"),
+                         ["What is X?", "Why does it matter?"])

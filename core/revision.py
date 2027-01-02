@@ -269,7 +269,8 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
 
     Splits a line that holds several questions, strips list markers such as
     "1.", "2)", "Q3:", "-" or "•" (Arabic-Indic digits too), drops fragments under 6 characters, ends each question with
-    "?" (always "؟" for Arabic, even when the generator wrote "?"), and keeps the
+    "?" (always "؟" for Arabic, even when the generator wrote "?", and " ?" with its space for
+    French), and keeps the
     first n distinct questions.
     """
     out: list[str] = []
@@ -311,6 +312,12 @@ def parse_questions(generated: str, lang: str = "en", n: int = 60) -> list[str]:
             # An Arabic question ends with "؟"; the generator often writes a Latin "?" (or
             # " ?"), which looked out of place next to the questions that got "؟" added.
             q = q.rstrip(" ?؟") + "؟"
+        elif lang == "fr":
+            # French puts a space before "?" ("Pourquoi ?"), as the built-in French questions do.
+            # The generator often leaves it out ("Quelle est la cause?"), and a question that got
+            # "?" added had none either, so the notes mixed both. A no-break space the generator
+            # wrote before it is made an ordinary space, like the rest of the notes.
+            q = q.rstrip(" ?؟\u00a0\u202f") + " ?"
         elif not q.endswith(("?", "؟")):
             q += "?"
         key = question_key(q)
