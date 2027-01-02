@@ -28,7 +28,7 @@ def load_jsonl_dataset(path: str):
             # which was taken for one document with no "text" and gave an empty picker. An
             # object without a "text" whose only list holds the records is read as that list.
             lists = [v for v in data.values() if isinstance(v, list)]
-            if "text" not in data and len(lists) == 1 and any(isinstance(r, dict) for r in lists[0]):
+            if not any(k in data for k in TEXT_FIELDS) and len(lists) == 1 and any(isinstance(r, dict) for r in lists[0]):
                 return lists[0]
             return [data]
     # split("\n"), not splitlines(): a JSON string may hold U+2028 or U+0085, which
@@ -63,6 +63,16 @@ def _short_title(title: str) -> str:
     return cut.rstrip(" ,;:.-–—") + "…"
 
 
+# Other datasets name the text field differently: CNN/DailyMail calls it "article", and many
+# exports "content" or "body". Such records were all skipped as having no text.
+TEXT_FIELDS = ("text", "article", "content", "body")
+
+
+def _text_of(d: dict):
+    """The record's text: the first of TEXT_FIELDS that is not blank, else None."""
+    return next((d[k] for k in TEXT_FIELDS if str(d.get(k) or "").strip()), None)
+
+
 def document_choices(docs):
     """Map "id - title" to text for the document picker.
 
@@ -74,7 +84,8 @@ def document_choices(docs):
     """
     choices = {}
     for i, d in enumerate(docs, start=1):
-        if not isinstance(d, dict) or not str(d.get("text") or "").strip():
+        text = _text_of(d) if isinstance(d, dict) else None
+        if text is None:
             continue
         # A blank title ("   ") used to give "3 -    " and a title with a line break split the
         # label in the picker; spaces and line breaks in the id and title are collapsed.
@@ -87,7 +98,7 @@ def document_choices(docs):
             label = f"{base} ({n})"
         # A number or other non-text value (e.g. "text": 2026 in hand-made data) is passed on
         # as text, so the apps can strip and summarise it like any other document.
-        choices[label] = d["text"] if isinstance(d["text"], str) else str(d["text"])
+        choices[label] = text if isinstance(text, str) else str(text)
     return choices
 
 
@@ -100,7 +111,7 @@ def load_choices(path: str):
         # word of why; say so like the other problems.
         if not choices:
             return {}, (f"Dataset file has no documents: {path}" if not docs else
-                        f'Dataset file has no document with a "text" field: {path}')
+                        f'Dataset file has no document with a "text" field (or "article", "content", "body"): {path}')
         return choices, None
     except FileNotFoundError:
         return {}, f"Dataset file not found: {path}"

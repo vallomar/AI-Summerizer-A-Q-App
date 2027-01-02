@@ -121,6 +121,13 @@ class ChoicesTests(unittest.TestCase):
         docs = [{"id": "a", "title": "A", "text": "hello"}, {"id": "b", "title": "B"}, {"id": "c", "text": "  "}, "junk"]
         self.assertEqual(document_choices(docs), {"a - A": "hello"})
 
+    def test_a_text_named_article_content_or_body_is_read(self):
+        docs = [{"id": "cnn", "article": "news"}, {"id": "c", "content": "notes"}, {"id": "b", "body": "page"},
+                {"id": "t", "text": "  ", "article": "used when text is blank"}]
+        self.assertEqual(document_choices(docs), {"cnn - Untitled": "news", "c - Untitled": "notes",
+                                                  "b - Untitled": "page", "t - Untitled": "used when text is blank"})
+        self.assertEqual(document_choices([{"id": 1, "text": "first", "article": "second"}]), {"1 - Untitled": "first"})
+
     def test_missing_id_or_title_falls_back(self):
         self.assertEqual(document_choices([{"text": "hi"}]), {"1 - Untitled": "hi"})
 
